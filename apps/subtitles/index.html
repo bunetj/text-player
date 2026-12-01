@@ -1358,9 +1358,22 @@
                 input: speedValue,
                 min: 50, max: 999, step: 25,
                 get: function () { return state.wpm; },
-                set: function (n) { state.wpm = n; saveState(); if (typeof __vUpdate === 'function') __vUpdate(); }
+                set: function (n) { state.wpm = n; saveState(); try { sessionStorage.setItem('st_wpm', String(n)); } catch (e) {} if (typeof __vUpdate === 'function') __vUpdate(); }
             });
             window.__speedWidget = speedWidget;
+
+            // Safety net: recompute virtual-time total when WPM changes.
+            var __sv = document.getElementById('speedValue');
+            if (__sv) {
+                __sv.addEventListener('input', function () {
+                    var n = parseInt(__sv.value, 10);
+                    if (isFinite(n) && n > 0 && n !== state.wpm) {
+                        state.wpm = n;
+                        try { sessionStorage.setItem('st_wpm', String(n)); } catch (e) {}
+                        if (typeof __vUpdate === 'function') __vUpdate();
+                    }
+                });
+            }
 
             document.getElementById('playBtn').onclick = function () {
                 if (autoPlay.isPlaying()) autoPlay.stopPlay();
@@ -1392,6 +1405,7 @@
                     if (panel.contains(e.target)) return;
                     if (e.target === gear) return;
                     panel.classList.remove('open');
+                    if (typeof __vUpdate === 'function') __vUpdate();
                 });
                 document.addEventListener('keydown', function (e) {
                     if (e.key === 'Escape') panel.classList.remove('open');
@@ -2317,6 +2331,22 @@
                     state.fontSize = f;
                     __applyFontSizeLocal();
                     __syncSizeLabel();
+                }
+            } catch (e) {}
+        })();
+
+        // Restore WPM.
+        (function () {
+            try {
+                var w = parseInt(sessionStorage.getItem('st_wpm'), 10);
+                if (isFinite(w) && w >= 50 && w <= 999) {
+                    state.wpm = w;
+                    var sv = document.getElementById('speedValue');
+                    if (sv) sv.value = String(w);
+                    if (window.__speedWidget && typeof window.__speedWidget.refresh === 'function') {
+                        window.__speedWidget.refresh();
+                    }
+                    if (typeof __vUpdate === 'function') __vUpdate();
                 }
             } catch (e) {}
         })();
