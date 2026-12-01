@@ -201,6 +201,17 @@
             padding: 6px 10px;
         }
         .bottom-bar .bar-gear:hover { color: #e8edf2; }
+        .bottom-bar .bar-time {
+            position: absolute;
+            right: 80px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: #8e9aa5;
+            font-variant-numeric: tabular-nums;
+            pointer-events: none;
+            white-space: nowrap;
+        }
         .bottom-bar .bar-chat {
             position: absolute;
             right: 40px;
@@ -829,6 +840,7 @@
             <button class="menu-btn bar-find" id="findBtn" title="Find">🔍</button>
             <button class="menu-btn bar-play" id="playBtn">▶</button>
             <button class="menu-btn bar-chat" id="chatBtn" title="Live chat">💬</button>
+            <span class="bar-time" id="vtime">0:00 / 0:00</span>
             <button class="menu-btn bar-gear" id="gearBtn">⚙</button>
         </div>
 
@@ -906,6 +918,87 @@
         // DOM REFS
         const input = document.getElementById('inputText');
         const display = document.getElementById('display');
+
+        // ---- virtual time (word-count only, no clock) ----
+        function __vWords(t) { return (String(t || '').match(/\S+/g) || []).length; }
+        function __vSecs(t) { return __vWords(t) * 60 / Math.max(1, state.wpm); }
+        function __vFmt(s) {
+            s = Math.max(0, Math.floor(s));
+            var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+            function p(n){ return n<10?'0'+n:''+n; }
+            return h ? (h+':'+p(m)+':'+p(ss)) : (m+':'+p(ss));
+        }
+        function __vUpdate() {
+            var el = document.getElementById('vtime');
+            if (!el) return;
+            if (!state.blocks.length) { el.textContent = '0:00 / 0:00'; return; }
+            var idx = Math.min(state.idx, state.blocks.length - 1);
+            var total = 0, cur = 0;
+            for (var i = 0; i < state.blocks.length; i++) {
+                var s = __vSecs(state.blocks[i]);
+                total += s;
+                if (i <= idx) cur += s;
+            }
+            el.textContent = __vFmt(cur) + ' / ' + __vFmt(total);
+        }
+
+        function __vWords(t) { return (String(t || '').match(/\S+/g) || []).length; }
+        function __vBlockSecs(t) { return __vWords(t) * 60 / Math.max(1, state.wpm); }
+        function __vFmt(s) {
+            s = Math.max(0, Math.floor(s));
+            var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+            function p(n){ return n<10?'0'+n:''+n; }
+            return h ? (h+':'+p(m)+':'+p(ss)) : (m+':'+p(ss));
+        }
+        function __vTotalSecs() {
+            var t = 0;
+            for (var i = 0; i < state.blocks.length; i++) t += __vBlockSecs(state.blocks[i]);
+            return t;
+        }
+        function __vPrefixSecs() {
+            var t = 0;
+            for (var i = 0; i < state.idx; i++) t += __vBlockSecs(state.blocks[i]);
+            return t;
+        }
+        var __vElapsed = 0;        // seconds into current block
+        var __vLastRender = 0;     // Date.now() when current block was shown
+        var __vTimer = null;
+
+        function __vSet(cur, tot) {
+            var el = document.getElementById('vtime');
+            if (el) el.textContent = __vFmt(cur) + ' / ' + __vFmt(tot);
+        }
+
+        function __vShow() {
+            // Static display: end of current block / all blocks.
+            var tot = __vTotalSecs();
+            var cur = __vPrefixSecs() + __vBlockSecs(state.blocks[state.idx] || '');
+            __vElapsed = __vBlockSecs(state.blocks[state.idx] || '');
+            __vLastRender = Date.now();
+            __vSet(cur, tot);
+        }
+
+        function __vTickFn() {
+            var tot = __vTotalSecs();
+            var dur = __vBlockSecs(state.blocks[state.idx] || '');
+            var elapsed = (Date.now() - __vLastRender) / 1000;
+            if (elapsed > dur) elapsed = dur;
+            __vSet(__vPrefixSecs() + elapsed, tot);
+        }
+
+        function __vStartTick() {
+            __vStopTick();
+            __vLastRender = Date.now();
+            __vTimer = setInterval(__vTickFn, 100);
+        }
+        function __vStopTick() {
+            if (__vTimer) { clearInterval(__vTimer); __vTimer = null; }
+        }
+        function __vOnNewBlock() {
+            __vElapsed = 0;
+            __vLastRender = Date.now();
+            __vShow();
+        }
 
         // ============================================================
         // PERSISTENCE (localStorage)
@@ -1073,6 +1166,7 @@
             if (state.idx < 0) state.idx = 0;
             display.textContent = wrapText(state.blocks[state.idx]);
             __applyFontSizeLocal();
+            __vUpdate();
             if (typeof __chatRender === 'function') __chatRender();
             saveState();
         }
@@ -1147,6 +1241,7 @@
                         var item = remaining[idx];
                         display.textContent = wrapText(item);
                         __applyFontSizeLocal();
+                        __vUpdate();
                         self._currentIdx = startIdx + idx;
                         state.idx = self._currentIdx;
                         idx++;
@@ -1169,6 +1264,7 @@
                 var firstItem = remaining[0];
                 display.textContent = wrapText(firstItem);
                 __applyFontSizeLocal();
+                __vUpdate();
                 self._currentIdx = startIdx;
                 state.idx = startIdx;
                 idx = 1;
@@ -1262,7 +1358,7 @@
                 input: speedValue,
                 min: 50, max: 999, step: 25,
                 get: function () { return state.wpm; },
-                set: function (n) { state.wpm = n; saveState(); }
+                set: function (n) { state.wpm = n; saveState(); if (typeof __vUpdate === 'function') __vUpdate(); }
             });
             window.__speedWidget = speedWidget;
 
@@ -1385,6 +1481,7 @@
         }
         __applyFontSizeLocal();
         render();
+        if (typeof __vUpdate === 'function') __vUpdate();
         __syncSizeLabel();
         if (window.__speedWidget) window.__speedWidget.refresh();
 
