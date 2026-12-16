@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="../../shared/modal.css">
+    <title>subtitles simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #000000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI Emoji', 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        html, body { min-height: 100%; height: auto; overflow-y: auto; }
+        .app {
+            width: 100%;
+            max-width: 640px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .textbox-area { flex-shrink: 0; }
+        .textbox-area textarea {
+            width: 100%;
+            height: 70px;
+            padding: 10px 14px;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            color: #e8edf2;
+            font-size: 13px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        .textbox-area textarea:focus { outline: none; }
+        .textbox-area textarea::placeholder { color: #5e6f7e; }
+
+        .toolbar {
+            flex-shrink: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            background: #000000;
+            border-radius: 12px;
+            padding: 6px 10px;
+            border: 1px solid #2a2a2a;
+            align-items: center;
+        }
+        .menu-section {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            padding: 0 4px;
+            border-right: 1px solid #2a2a2a;
+        }
+        .menu-section:last-child { border-right: none; }
+        .menu-label {
+            font-size: 10px;
+            color: #5e6f7e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 4px;
+            font-weight: 600;
+        }
+        .menu-btn {
+            background: transparent;
+            border: none;
+            color: #8e9aa5;
+            padding: 3px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .menu-label-display {
+            font-size: 11px;
+            color: #8e9aa5;
+            min-width: 28px;
+            text-align: center;
+        }
+        .menu-range {
+            width: 60px;
+            accent-color: #7a7a7a;
+            background: #333333;
+            height: 4px;
+            border-radius: 2px;
+        }
+        .menu-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #7a7a7a;
+            cursor: pointer;
+        }
+        .menu-range::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #7a7a7a;
+            border: none;
+            cursor: pointer;
+        }
+        .menu-input-label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 400;
+            color: #8e9aa5;
+        }
+        .menu-input-label input {
+            width: 48px;
+            padding: 2px 12px 2px 8px;
+            background: #333333;
+            border: none;
+            border-radius: 4px;
+            color: #e8edf2;
+            font-size: 12px;
+            text-align: center;
+        }
+        .menu-input-label input:focus { outline: 1px solid #7a7a7a; }
+
+        .sub-wrap {
+            flex: 0 0 432px;
+            height: 350px;
+            background: #222222;
+            border-radius: 16px;
+            border: 1px solid #2a2a2a;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 20px 20px 32px;
+        }
+        .sub-text {
+            background: #000;
+            color: #fff;
+            font-size: 28px;
+            font-weight: 500;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-align: center;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-width: 90%;
+            display: inline-block;
+        }
+
+        .footer {
+            padding: 4px 4px 0 4px;
+            display: flex;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+        .footer-info { color: #5e6f7e; font-size: 12px; cursor: default; }
+
+        .bottom-bar {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 4px 8px;
+            height: 44px;
+        }
+        .bottom-bar .bar-play {
+            font-size: 22px;
+            color: #e8edf2;
+            background: #1a1a1a;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .bottom-bar .bar-play:hover { background: #333; }
+        .bottom-bar .bar-gear {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-gear:hover { color: #e8edf2; }
+        .bottom-bar .bar-time {
+            position: absolute;
+            right: 80px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: #8e9aa5;
+            font-variant-numeric: tabular-nums;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .bottom-bar .bar-chat {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-chat:hover { color: #e8edf2; }
+
+        .chat-panel {
+            flex: 0 0 auto;
+            background: #000000;
+            border: 1px solid #2a2a2a;
+            display: none;
+            flex-direction: column;
+        }
+        .chat-panel.open { display: flex; }
+
+        .transcript-block {
+            flex: 0 0 auto;
+            background: #000000;
+            border: 1px solid #2a2a2a;
+            display: none;
+            flex-direction: column;
+            padding: 10px 12px;
+            gap: 8px;
+        }
+        .transcript-block.open { display: flex; }
+        .transcript-block .textbox-area textarea {
+            width: 100%;
+            height: 140px;
+            padding: 10px 14px;
+            background: #000000;
+            border: 1px solid #2a2a2a;
+            color: #e8edf2;
+            font-size: 13px;
+            resize: vertical;
+            font-family: inherit;
+            outline: none;
+        }
+        .chat-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 12px;
+            color: #8e9aa5;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            flex: 0 0 auto;
+        }
+        .chat-export {
+            background: transparent;
+            border: none;
+            color: #8e9aa5;
+            font-size: 15px;
+            cursor: pointer;
+            padding: 2px 6px;
+            font-family: inherit;
+        }
+        .chat-export:hover { color: #e8edf2; }
+        #chatList {
+            flex: 0 0 130px;
+            height: 130px;
+            overflow-y: auto;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .chat-line {
+            font-size: 13px;
+            color: #e8edf2;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-break: break-word;
+            padding: 2px 0;
+        }
+        .chat-line .chat-name {
+            color: #8e9aa5;
+        }
+        .chat-empty {
+            font-size: 12px;
+            color: #5e6f7e;
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 6px;
+            padding: 8px 12px;
+            border-top: 1px solid #2a2a2a;
+            align-items: center;
+            flex: 0 0 auto;
+        }
+        .chat-input-row input.chat-name-input {
+            width: 72px;
+            flex: 0 0 auto;
+            background: transparent;
+            border: none;
+            color: #8e9aa5;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 0;
+            outline: none;
+        }
+        .chat-input-row input.chat-text-input {
+            flex: 1;
+            min-width: 0;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            color: #e8edf2;
+            font-family: inherit;
+            font-size: 13px;
+            padding: 5px 8px;
+            outline: none;
+        }
+        .chat-input-row input.chat-text-input:focus { border-color: #7a7a7a; }
+        .chat-input-row button.chat-send {
+            flex: 0 0 auto;
+            background: #3a3a3a;
+            color: #e8edf2;
+            border: none;
+            padding: 5px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .chat-input-row button.chat-send:hover { background: #4a4a4a; }
+
+        @media (hover: hover) and (pointer: fine) {
+            .chat-input-row button.chat-send { display: none; }
+        }
+
+        @media (max-width: 440px) {
+            .app { padding: 4px; min-height: 100vh; }
+            .toolbar { padding: 4px 6px; gap: 2px; }
+            .menu-section { padding: 0 2px; }
+            .menu-label { font-size: 9px; display: none; }
+            .menu-btn { font-size: 12px; padding: 2px 6px; }
+            .menu-range { width: 40px; }
+            .sub-text { font-size: 20px; padding: 8px 16px; }
+        }
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+.modal.active {
+    display: flex;
+}
+.modal-box {
+    background: #1a1a1a;
+    padding: 24px;
+    border-radius: 16px;
+    max-width: 340px;
+    width: 90%;
+    border: 1px solid #2a2a2a;
+    color: #e8edf2;
+    font-family: -apple-system, BlinkMacSystemFont,'Segoe UI Emoji', 'Segoe UI', Roboto, sans-serif;
+}
+.modal-box h3 {
+    color: #e8edf2;
+    margin: 0 0 6px 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+.modal-box .sub {
+    color: #5e6f7e;
+    font-size: 12px;
+    margin-bottom: 14px;
+}
+.modal-box label {
+    color: #8e9aa5;
+    font-size: 13px;
+    display: block;
+    margin: 8px 0;
+    cursor: pointer;
+}
+.modal-box input[type="text"],
+.modal-box input[type="number"] {
+    width: 100%;
+    padding: 8px 12px;
+    background: #333333;
+    border: none;
+    border-radius: 8px;
+    color: #e8edf2;
+    margin-bottom: 12px;
+    font-size: 14px;
+    outline: none;
+}
+.modal-box input[type="checkbox"] {
+    width: auto;
+    margin-right: 8px;
+    accent-color: #2b5278;
+}
+.modal-box .btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+.modal-box .btn-row button {
+    padding: 6px 16px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+}
+.modal-box .btn-cancel {
+    background: #333333;
+    color: #8e9aa5;
+}
+.modal-box .btn-save {
+    background: #3a3a3a;
+    color: #e8edf2;
+}
+
+
+        /* --- settings panel (⚙ popup, video-player style) --- */
+        .app {
+            position: relative;   /* anchor for the panel */
+        }
+        .settings-panel {
+            position: absolute;
+            right: 8px;
+            bottom: 52px;         /* just above the bottom bar */
+            background: rgba(20, 20, 20, 0.72);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 230px;
+            max-width: calc(100% - 16px);
+            z-index: 900;
+        }
+        .settings-panel.open { display: flex; }
+        .settings-panel .row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-panel .row-label {
+            font-size: 11px;
+            color: #8e9aa5;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            min-width: 52px;
+        }
+        .settings-panel .menu-btn {
+            color: #c8d1da;
+            padding: 2px 8px;
+            font-size: 13px;
+        }
+        .settings-panel .menu-btn:hover { color: #fff; }
+        .settings-panel .menu-label-display {
+            font-size: 12px;
+            color: #c8d1da;
+            min-width: 44px;
+            text-align: center;
+        }
+        .settings-panel .menu-range {
+            width: 110px;
+            accent-color: #7a7a7a;
+            background: #333;
+            height: 4px;
+            border-radius: 2px;
+        }
+        .playlist-list {
+            max-height: 320px;
+            overflow-y: auto;
+            border-top: 1px solid #2a2a2a;
+        }
+        .playlist-row {
+            padding: 10px 16px;
+            font-size: 13px;
+            color: #c8d1da;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid #1a1a1a;
+        }
+        .playlist-row:last-child { border-bottom: none; }
+        .playlist-row:hover { background: #333333; }
+        .playlist-row.active { background: #3a3a3a; color: #fff; }
+
+
+        .playlist-block {
+            flex: 0 0 220px;
+            background: #0a0a0a;
+            border: 1px solid #2a2a2a;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .playlist-block .playlist-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 12px;
+            color: #8e9aa5;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        .playlist-block .playlist-new {
+            background: #1a1a1a;
+            color: #e8edf2;
+            border: none;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13px;
+            text-align: left;
+            border-bottom: 1px solid #1a1a1a;
+        }
+        .playlist-block .playlist-new:hover { background: #333333; }
+
+        .playlist-block .playlist-row {
+            display: flex;
+            align-items: center;
+            padding: 0;
+            cursor: pointer;
+        }
+        .playlist-block .playlist-row-title {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 13px;
+            color: #c8d1da;
+        }
+        .playlist-block .playlist-row-x {
+            padding: 10px 14px;
+            font-size: 15px;
+            color: #8e9aa5;
+            cursor: pointer;
+        }
+        .playlist-block .playlist-row-x:hover { color: #e57373; }
+        .playlist-block .playlist-row.active .playlist-row-title {
+            background: #3a3a3a;
+            color: #fff;
+        }
+
+        /* bottom bar: ☰ far left, 📄 next to it, ▶ centered, ⚙ far right */
+        /* find bar: a plain line under the controls. No box. */
+        .find-bar {
+            display: none;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 12px 8px;
+        }
+        .find-bar.open { display: flex; }
+        .find-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #2a2a2a;
+            color: #e8edf2;
+            font-size: 13px;
+            font-family: inherit;
+            padding: 4px 2px;
+            outline: none;
+        }
+        .find-bar input::placeholder { color: #5e6f7e; }
+        .find-bar input:focus { border-bottom-color: #6a6a6a; }
+        .find-bar .find-status {
+            font-size: 11px;
+            color: #5e6f7e;
+            min-width: 40px;
+            text-align: right;
+        }
+        .bottom-bar .bar-find {
+            position: absolute;
+            left: 76px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-find:hover { color: #e8edf2; }
+
+        .bottom-bar .bar-pl {
+            position: absolute;
+            left: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-pl:hover { color: #e8edf2; }
+        .bottom-bar .bar-text {
+            position: absolute;
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-text:hover { color: #e8edf2; }
+        .playlists-block {
+            flex: 0 0 auto;
+            max-height: 320px;
+            overflow-y: auto;
+            background: #000000;
+            border: 1px solid #2a2a2a;
+            padding: 12px;
+        }
+        .playlists-block .pl-block {
+            margin-bottom: 18px;
+            background: #0a0a0a;
+            border: 1px solid #2a2a2a;
+        }
+        .playlists-block .pl-block:last-child { margin-bottom: 0; }
+        .playlists-block .pl-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 14px; font-size: 12px; color: #8e9aa5;
+            text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;
+            background: #151515;
+        }
+        .playlists-block .pl-head .pl-name {
+            flex: 1; min-width: 0; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap;
+        }
+        .playlists-block .pl-head .pl-btn { padding: 0 8px; cursor: pointer; color: #8e9aa5; }
+        .playlists-block .pl-head .pl-btn:hover { color: #e8edf2; }
+        .playlists-block .pl-head .pl-btn.del:hover { color: #e57373; }
+        .playlists-block .pl-new {
+            background: #1a1a1a; color: #e8edf2; border: none;
+            padding: 10px 14px; cursor: pointer; font-size: 13px;
+            text-align: left; width: 100%;
+        }
+        .playlists-block .pl-new:hover { background: #333333; }
+        .playlists-block .pl-row {
+            display: flex; align-items: center; padding: 0; cursor: pointer;
+        }
+        .playlists-block .pl-row-title {
+            flex: 1; min-width: 0; padding: 12px 14px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            font-size: 13px; color: #c8d1da;
+        }
+        .playlists-block .pl-row-play {
+            padding: 12px 8px 12px 12px;
+            font-size: 13px; color: #8e9aa5; cursor: pointer;
+            flex-shrink: 0;
+        }
+        .playlists-block .pl-row-play:hover { color: #e8edf2; }
+        .playlists-block .pl-row-x { padding: 12px 14px; font-size: 15px; color: #8e9aa5; cursor: pointer; }
+        .playlists-block .pl-row-ed { padding: 12px 8px; font-size: 14px; color: #8e9aa5; cursor: pointer; }
+        .playlists-block .pl-row-ed:hover { color: #e8edf2; }
+        .playlists-block .pl-row-x:hover { color: #e57373; }
+        /* selected row: lighter grey, extends across title + actions */
+        .playlists-block .pl-row.active {
+            background: #333333;
+        }
+        .playlists-block .pl-row.active .pl-row-title { color: #ffffff; }
+        .playlists-block .pl-row.active .pl-row-play,
+        .playlists-block .pl-row.active .pl-row-ed,
+        .playlists-block .pl-row.active .pl-row-x { color: #c8d1da; }
+        .playlists-block .pl-empty { padding: 10px 12px; font-size: 12px; color: #5e6f7e; }
+        /* find bar: a plain line under the controls. No box. */
+        .find-bar {
+            display: none;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 12px 8px;
+        }
+        .find-bar.open { display: flex; }
+        .find-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #2a2a2a;
+            color: #e8edf2;
+            font-size: 13px;
+            font-family: inherit;
+            padding: 4px 2px;
+            outline: none;
+        }
+        .find-bar input::placeholder { color: #5e6f7e; }
+        .find-bar input:focus { border-bottom-color: #6a6a6a; }
+        .find-bar .find-status {
+            font-size: 11px;
+            color: #5e6f7e;
+            min-width: 40px;
+            text-align: right;
+        }
+        .bottom-bar .bar-find {
+            position: absolute;
+            left: 76px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-find:hover { color: #e8edf2; }
+
+        /* find bar: a plain line under the controls. No box. */
+        .find-bar {
+            display: none;
+            flex-shrink: 0;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 12px 8px;
+        }
+        .find-bar.open { display: flex; }
+        .find-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #2a2a2a;
+            color: #e8edf2;
+            font-size: 13px;
+            font-family: inherit;
+            padding: 4px 2px;
+            outline: none;
+        }
+        .find-bar input::placeholder { color: #5e6f7e; }
+        .find-bar input:focus { border-bottom-color: #6a6a6a; }
+        .find-bar .find-status {
+            font-size: 11px;
+            color: #5e6f7e;
+            min-width: 40px;
+            text-align: right;
+        }
+        .bottom-bar .bar-find {
+            position: absolute;
+            left: 76px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #8e9aa5;
+            background: transparent;
+            padding: 6px 10px;
+        }
+        .bottom-bar .bar-find:hover { color: #e8edf2; }
+
+        .playlist-new-playlist {
+            display: block; width: 100%; padding: 12px 14px;
+            background: #1a1a1a; color: #c8d1da; border: none;
+            cursor: pointer; font-size: 13px; text-align: left;
+            margin-bottom: 14px;
+        }
+        .playlist-new-playlist:hover { background: #333333; }
+</style>
+    <style id="no-radius">
+.app,
+.app *,
+.sub-wrap,
+.sub-text,
+.toolbar,
+.textbox-area textarea,
+.bottom-bar,
+.bottom-bar .bar-play,
+.bottom-bar .bar-gear,
+.bottom-bar .bar-text,
+.menu-btn,
+.menu-section,
+.menu-range,
+.menu-range::-webkit-slider-thumb,
+.menu-range::-moz-range-thumb,
+.menu-input-label input,
+#wordCountInput,
+#speedValue,
+.settings-panel,
+.settings-panel *,
+.modal,
+.modal-box,
+.modal-box * {
+    border-radius: 0 !important;
+}
+</style>
+    <style id="play-button">
+.bottom-bar .bar-play {
+    background: transparent;
+    color: #8e9aa5;
+    font-size: 20px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+}
+.bottom-bar .bar-play:hover {
+    background: transparent;
+    color: #e8edf2;
+}
+</style>
+</head>
+
+<body>
+
+    <div class="app">
+        <div class="sub-wrap">
+            <div class="sub-text" id="display"></div>
+        </div>
+
+        <div class="bottom-bar">
+            <button class="menu-btn bar-text" id="textBtn" title="Text">📄</button>
+            <button class="menu-btn bar-find" id="findBtn" title="Find">🔍</button>
+            <button class="menu-btn bar-play" id="playBtn">▶</button>
+            <button class="menu-btn bar-chat" id="chatBtn" title="Live chat">💬</button>
+            <span class="bar-time" id="vtime">0:00 / 0:00</span>
+            <button class="menu-btn bar-gear" id="gearBtn">⚙</button>
+        </div>
+
+                <div class="playlists-block" id="playlistsBlock" style="display:none;">
+            <button class="playlist-new-playlist" id="newPlaylistBtn">+ New playlist</button>
+            <div id="playlistsList"></div>
+        </div>
+
+        <div class="transcript-block" id="transcriptBlock">
+            <div class="textbox-area">
+                <textarea id="inputText" placeholder="Paste text with blank lines between subtitles"></textarea>
+            </div>
+            <div class="toolbar" id="toolbar-bottom"></div>
+        </div>
+
+        <div class="find-bar" id="findBar">
+            <input type="text" id="findInput" placeholder="find…" autocomplete="off">
+            <span class="find-status" id="findStatus"></span>
+        </div>
+
+        <div class="chat-panel" id="chatBlock">
+            <div class="chat-head">
+                <span>Live chat</span>
+                <button class="chat-export" id="chatExport" title="Export">⧉</button>
+            </div>
+            <div id="chatList"></div>
+            <div class="chat-input-row">
+                <input type="text" class="chat-name-input" id="chatName" value="Alex" maxlength="24">
+                <input type="text" class="chat-text-input" id="chatText" placeholder="comment on this block…" autocomplete="off">
+                <button class="chat-send" id="chatSend">send</button>
+            </div>
+        </div>
+
+        <div class="settings-panel" id="settingsPanel">
+            <div class="row">
+                <span class="row-label">Font</span>
+                <button class="menu-btn" id="fontSmall">A−</button>
+                <span class="menu-label-display" id="sizeLabel">20px</span>
+                <button class="menu-btn" id="fontBig">A+</button>
+            </div>
+            <div class="row">
+                <span class="row-label">Speed</span>
+                <input type="number" id="speedValue" value="250" min="50" max="999" step="25"
+                       style="width:56px;padding:3px 6px;background:#333333;border:none;
+                              color:#e8edf2;font-size:12px;text-align:center;font-family:inherit;">
+                <span class="menu-label-display">WPM</span>
+            </div>
+        </div>
+    </div>
+
+
+
+<script src="../../shared/persist.js"></script>
+<script src="../../shared/modal.js"></script>
+<script src="../../shared/ui.js"></script>
+<script src="../../shared/text.js"></script>
+<script src="../../shared/font.js"></script>
+
+<script src="../../shared/store.js"></script>
+<script src="../../shared/speed.js"></script>
+    <script>
+        // ============================================================
+        // SUBTITLE MFV - Minimal Functional Version
+        // ============================================================
+
+        // STATE
+        const state = {
+            blocks: [],
+            idx: 0,
+            hasContent: false,
+            wpm: 250,
+            fontSize: 20,
+        };
+
+        // DOM REFS
+        const input = document.getElementById('inputText');
+        const display = document.getElementById('display');
+
+        // ---- virtual time (word-count only, no clock) ----
+        function __vWords(t) { return (String(t || '').match(/\S+/g) || []).length; }
+        function __vSecs(t) { return __vWords(t) * 60 / Math.max(1, state.wpm); }
+        function __vFmt(s) {
+            s = Math.max(0, Math.floor(s));
+            var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+            function p(n){ return n<10?'0'+n:''+n; }
+            return h ? (h+':'+p(m)+':'+p(ss)) : (m+':'+p(ss));
+        }
+        function __vUpdate() {
+            var el = document.getElementById('vtime');
+            if (!el) return;
+            if (!state.blocks.length) { el.textContent = '0:00 / 0:00'; return; }
+            var idx = Math.min(state.idx, state.blocks.length - 1);
+            var total = 0, cur = 0;
+            for (var i = 0; i < state.blocks.length; i++) {
+                var s = __vSecs(state.blocks[i]);
+                total += s;
+                if (i <= idx) cur += s;
+            }
+            el.textContent = __vFmt(cur) + ' / ' + __vFmt(total);
+        }
+
+        function __vWords(t) { return (String(t || '').match(/\S+/g) || []).length; }
+        function __vBlockSecs(t) { return __vWords(t) * 60 / Math.max(1, state.wpm); }
+        function __vFmt(s) {
+            s = Math.max(0, Math.floor(s));
+            var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+            function p(n){ return n<10?'0'+n:''+n; }
+            return h ? (h+':'+p(m)+':'+p(ss)) : (m+':'+p(ss));
+        }
+        function __vTotalSecs() {
+            var t = 0;
+            for (var i = 0; i < state.blocks.length; i++) t += __vBlockSecs(state.blocks[i]);
+            return t;
+        }
+        function __vPrefixSecs() {
+            var t = 0;
+            for (var i = 0; i < state.idx; i++) t += __vBlockSecs(state.blocks[i]);
+            return t;
+        }
+        var __vElapsed = 0;        // seconds into current block
+        var __vLastRender = 0;     // Date.now() when current block was shown
+        var __vTimer = null;
+
+        function __vSet(cur, tot) {
+            var el = document.getElementById('vtime');
+            if (el) el.textContent = __vFmt(cur) + ' / ' + __vFmt(tot);
+        }
+
+        function __vShow() {
+            // Static display: end of current block / all blocks.
+            var tot = __vTotalSecs();
+            var cur = __vPrefixSecs() + __vBlockSecs(state.blocks[state.idx] || '');
+            __vElapsed = __vBlockSecs(state.blocks[state.idx] || '');
+            __vLastRender = Date.now();
+            __vSet(cur, tot);
+        }
+
+        function __vTickFn() {
+            var tot = __vTotalSecs();
+            var dur = __vBlockSecs(state.blocks[state.idx] || '');
+            var elapsed = (Date.now() - __vLastRender) / 1000;
+            if (elapsed > dur) elapsed = dur;
+            __vSet(__vPrefixSecs() + elapsed, tot);
+        }
+
+        function __vStartTick() {
+            __vStopTick();
+            __vLastRender = Date.now();
+            __vTimer = setInterval(__vTickFn, 100);
+        }
+        function __vStopTick() {
+            if (__vTimer) { clearInterval(__vTimer); __vTimer = null; }
+        }
+        function __vOnNewBlock() {
+            __vElapsed = 0;
+            __vLastRender = Date.now();
+            __vShow();
+        }
+
+        // ============================================================
+        // PERSISTENCE (localStorage)
+        // ============================================================
+        var STORE_KEY = 'subtitles_mfv_v1';
+
+        // In-memory only.
+        function saveState() {}
+        function loadState() { return false; }
+
+        // HELPERS
+                var WRAP_WIDTH = 40;
+
+        // Split raw text into message blocks: blank lines first, then any
+        // dash-separator inside each block. Dash removed.
+        function splitBlocks(raw) {
+            var base = splitByBlankLines(raw);
+            var out = [];
+            for (var i = 0; i < base.length; i++) {
+                var parts = splitOnDashes(base[i]);
+                for (var j = 0; j < parts.length; j++) {
+                    if (parts[j]) out.push(parts[j]);
+                }
+            }
+            return out;
+        }
+
+        // ============================================================
+        // WAKE LOCK  (keep screen awake during playback)
+        // Tier 1: Screen Wake Lock API (Chromium/Safari)
+        // Tier 2: invisible looping muted video (Firefox fallback)
+        // ============================================================
+        var _wakeLock = null;
+        var _keepAliveVideo = null;
+
+        function _makeKeepAliveVideo() {
+            if (_keepAliveVideo) return _keepAliveVideo;
+            // 1x1 black webm, looping, muted. Embedded so no extra file.
+            // (tiny base64 webm; silent, <1KB)
+            var v = document.createElement('video');
+            v.setAttribute('playsinline', '');
+            v.muted = true;
+            v.loop = true;
+            v.style.position = 'fixed';
+            v.style.width = '1px';
+            v.style.height = '1px';
+            v.style.opacity = '0';
+            v.style.pointerEvents = 'none';
+            v.style.left = '-9999px';
+            v.src = 'data:video/webm;base64,GkXfo0AgQoaBAUL6mQEEQICAgIAAAABDhpB0AAAB9OHhAAAB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg';
+            document.body.appendChild(v);
+            _keepAliveVideo = v;
+            return v;
+        }
+
+        function startWakeLock() {
+            // Tier 1
+            if (navigator.wakeLock && navigator.wakeLock.request) {
+                navigator.wakeLock.request('screen').then(function (wl) {
+                    _wakeLock = wl;
+                    wl.addEventListener('release', function () { _wakeLock = null; });
+                }).catch(function () {
+                    // fall through to tier 2
+                    _startKeepAliveVideo();
+                });
+                return;
+            }
+            // Tier 2
+            _startKeepAliveVideo();
+        }
+
+        function _startKeepAliveVideo() {
+            var v = _makeKeepAliveVideo();
+            var p = v.play();
+            if (p && p.catch) p.catch(function () { /* autoplay blocked; nothing else we can do */ });
+        }
+
+        function stopWakeLock() {
+            if (_wakeLock) {
+                try { _wakeLock.release(); } catch (e) {}
+                _wakeLock = null;
+            }
+            if (_keepAliveVideo) {
+                try { _keepAliveVideo.pause(); } catch (e) {}
+            }
+        }
+
+        function wrapText(t) {
+            return t.split('\n').map(function (line) {
+                var words = line.split(/\s+/).filter(Boolean);
+                var out = [], cur = '';
+                for (var i = 0; i < words.length; i++) {
+                    var w = words[i];
+                    if (cur && (cur + ' ' + w).length > WRAP_WIDTH) { out.push(cur); cur = w; }
+                    else { cur = cur ? cur + ' ' + w : w; }
+                }
+                if (cur) out.push(cur);
+                return out.join('\n');
+            }).join('\n');
+        }
+
+        function getDelay(item) {
+            var chars = item ? item.length : 0;
+            var words = Math.max(chars / 5, 1);
+            var msPerWord = 60000 / state.wpm;
+
+            // Reading time based on word count
+            var readingTime = words * msPerWord;
+
+            // Base pause: longer messages get slightly longer pause
+            // Minimum 300ms, scales with message length, capped at 1200ms
+            var basePause = 300 + (words * 10);
+            basePause = Math.min(basePause, 1200);
+
+            // Punctuation adds extra pause
+            var punctPause = 0;
+            if (item && /[.!?]$/.test(item)) {
+                punctPause = 200 + Math.random() * 200;
+            } else if (item && /[,;:]$/.test(item)) {
+                punctPause = 100 + Math.random() * 100;
+            }
+
+            var delay = readingTime + basePause + punctPause;
+
+            // Natural variation
+            delay *= (0.85 + Math.random() * 0.3);
+
+            // Clamp
+            delay = Math.max(delay, 800);
+            delay = Math.min(delay, 15000);
+            return delay;
+        }
+
+        // FONT
+        function __applyFontSizeLocal() {
+    applyFontSize(display, state.fontSize);
+}
+
+        function fontIncrease() {
+            state.fontSize = Math.min(state.fontSize + 2, 60);
+            __applyFontSizeLocal();
+            __syncSizeLabel();
+            try { sessionStorage.setItem('st_font', String(state.fontSize)); } catch (e) {}
+            saveState();
+        }
+        function fontDecrease() {
+            state.fontSize = Math.max(state.fontSize - 2, 10);
+            __applyFontSizeLocal();
+            __syncSizeLabel();
+            try { sessionStorage.setItem('st_font', String(state.fontSize)); } catch (e) {}
+            saveState();
+        }
+        function __syncSizeLabel() {
+            var el = document.getElementById('sizeLabel');
+            if (el) el.textContent = state.fontSize + 'px';
+        }
+
+        // SUBTITLE FUNCTIONS
+        function render() {
+            if (!state.blocks.length || !state.hasContent) {
+                display.textContent = '';
+                return;
+            }
+            if (state.idx >= state.blocks.length) state.idx = state.blocks.length - 1;
+            if (state.idx < 0) state.idx = 0;
+            display.textContent = wrapText(state.blocks[state.idx]);
+            __applyFontSizeLocal();
+            __vUpdate();
+            if (typeof __chatRender === 'function') __chatRender();
+            saveState();
+        }
+
+        function loadFromTextbox() {
+            if (autoPlay && autoPlay.isPlaying()) {
+                autoPlay.stopPlay();
+            }
+            var raw = input.value;
+            state.blocks = splitBlocks(raw);
+            state.hasContent = state.blocks.length > 0;
+            state.idx = 0;
+            render();
+        }
+
+        function triggerLoad() {
+            if (!state.hasContent || state.blocks.length === 0) loadFromTextbox();
+            render();
+        }
+
+        // AUTO-PLAY
+        var autoPlay = {
+            _playing: false,
+            _timer: null,
+            _queue: [],
+            _currentIdx: 0,
+
+            isPlaying: function () { return this._playing; },
+
+            stopPlay: function () {
+                this._playing = false;
+                if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+                stopWakeLock();
+                var btn = document.getElementById('playBtn');
+                if (btn) btn.textContent = '▶';
+                state.idx = this._currentIdx;
+            },
+
+            startPlay: function () {
+                if (this._playing) return;
+                var items = state.blocks;
+                if (!items.length) {
+                    loadFromTextbox();
+                    items = state.blocks;
+                    if (!items.length) return;
+                }
+
+                this._playing = true;
+                startWakeLock();
+                var btn = document.getElementById('playBtn');
+                if (btn) btn.textContent = '⏹';
+
+                var startIdx = state.idx;
+                if (startIdx >= items.length) {
+                    startIdx = 0;
+                    state.idx = 0;
+                }
+
+                this._currentIdx = startIdx;
+                var remaining = items.slice(startIdx);
+                if (!remaining.length) {
+                    this.stopPlay();
+                    return;
+                }
+
+                var self = this;
+                var idx = 0;
+
+                var playNext = function () {
+                    if (!self._playing) return;
+                    if (idx < remaining.length) {
+                        var item = remaining[idx];
+                        display.textContent = wrapText(item);
+                        __applyFontSizeLocal();
+                        __vUpdate();
+                        self._currentIdx = startIdx + idx;
+                        state.idx = self._currentIdx;
+                        idx++;
+                        // Delay is for the CURRENT message (time to read it)
+                        // If there are more messages, schedule next after this delay
+                        if (idx < remaining.length) {
+                            self._timer = setTimeout(playNext, getDelay(item));
+                        } else {
+                            // Last message - show it and stop after its delay
+                            self._timer = setTimeout(function () {
+                                self.stopPlay();
+                            }, getDelay(item));
+                        }
+                    } else {
+                        self.stopPlay();
+                    }
+                };
+
+                // Start with first message immediately, delay comes from playNext
+                var firstItem = remaining[0];
+                display.textContent = wrapText(firstItem);
+                __applyFontSizeLocal();
+                __vUpdate();
+                self._currentIdx = startIdx;
+                state.idx = startIdx;
+                idx = 1;
+                // Schedule next message after current message's delay
+                if (remaining.length > 1) {
+                    this._timer = setTimeout(playNext, getDelay(firstItem));
+                } else {
+                    // Only one message - show it and stop after delay
+                    this._timer = setTimeout(function () {
+                        self.stopPlay();
+                    }, getDelay(firstItem));
+                }
+            }
+        };
+
+        // FORMATTERS
+                                // LOW POPUP
+        var lowPopupInstance = null;
+
+                // CHUNKING
+                // BUILD MENU
+        function buildMenu() {
+            var top = document.getElementById('toolbar-top');
+            var bottom = document.getElementById('toolbar-bottom');
+
+            // top toolbar: empty (font/speed moved to settings panel)
+            if (top) top.innerHTML = '';
+
+            // bottom toolbar: PREP + CHUNK only
+            if (bottom) bottom.innerHTML =
+                '<div class="menu-section">' +
+                '   <span class="menu-label">PREP</span>' +
+                '   <button class="menu-btn" id="lowBtn">low</button>' +
+                '   <button class="menu-btn" id="punctBtn">punct</button>' +
+                '   <button class="menu-btn" id="remBtn">rem</button>' +
+                '   <button class="menu-btn" id="sentBtn">sent</button>' +
+                '   <button class="menu-btn" id="linesBtn">lines</button>' +
+                '   <button class="menu-btn" id="lineBtn">line</button>' +
+                '   <button class="menu-btn" id="pdfBtn">pdf</button>' +
+                '</div>' +
+                '<div class="menu-section">' +
+                '   <span class="menu-label">CHUNK words:</span>' +
+                '   <input type="number" id="wordCountInput" value="3" min="1" style="width:48px;padding:2px 12px 2px 8px;background:#333333;border:none;border-radius:4px;color:#e8edf2;font-size:12px;text-align:center;">' +
+                '   <button class="menu-btn" id="applyBtn">apply</button>' +
+                '</div>';
+        }
+
+        // MENU EVENTS
+        function initMenu() {
+            // Helper to stop autoplay on any control click
+            function stopPlayOnControl() {
+                if (autoPlay && autoPlay.isPlaying()) {
+                    autoPlay.stopPlay();
+                }
+            }
+
+            document.getElementById('fontSmall').onclick = function () {
+                // Font change does NOT stop autoplay
+                fontDecrease();
+            };
+            document.getElementById('fontBig').onclick = function () {
+                // Font change does NOT stop autoplay
+                fontIncrease();
+            };
+            function __runOp(op, args) {
+                stopPlayOnControl();
+                var ops = args ? [op].concat(args) : [op];
+                applyOpsRemote(input.value, ops, '\n\n').then(function (txt) {
+                    input.value = txt;
+                    state.blocks = splitBlocks(txt);
+                    state.hasContent = state.blocks.length > 0;
+                    state.idx = 0;
+                    render();
+                }).catch(function (e) { console.error(e); });
+            }
+            document.getElementById('lowBtn').onclick   = function () { __runOp('low'); };
+            document.getElementById('punctBtn').onclick = function () { __runOp('punct'); };
+            document.getElementById('remBtn').onclick   = function () { __runOp('rem'); };
+            document.getElementById('sentBtn').onclick  = function () { __runOp('sent'); };
+            document.getElementById('linesBtn').onclick = function () { __runOp('lines'); };
+            document.getElementById('lineBtn').onclick  = function () { __runOp('line'); };
+            document.getElementById('pdfBtn').onclick   = function () { __runOp('pdf'); };
+            document.getElementById('applyBtn').onclick = function () {
+                stopPlayOnControl();
+                var n = parseInt(document.getElementById('wordCountInput').value) || 3;
+                __runOp('chunk', [String(n)]);
+            };
+
+            var speedValue = document.getElementById('speedValue');
+            var speedWidget = makeSpeedInput({
+                input: speedValue,
+                min: 50, max: 999, step: 25,
+                get: function () { return state.wpm; },
+                set: function (n) { state.wpm = n; saveState(); try { sessionStorage.setItem('st_wpm', String(n)); } catch (e) {} if (typeof __vUpdate === 'function') __vUpdate(); }
+            });
+            window.__speedWidget = speedWidget;
+
+            // Safety net: recompute virtual-time total when WPM changes.
+            var __sv = document.getElementById('speedValue');
+            if (__sv) {
+                __sv.addEventListener('input', function () {
+                    var n = parseInt(__sv.value, 10);
+                    if (isFinite(n) && n > 0 && n !== state.wpm) {
+                        state.wpm = n;
+                        try { sessionStorage.setItem('st_wpm', String(n)); } catch (e) {}
+                        if (typeof __vUpdate === 'function') __vUpdate();
+                    }
+                });
+            }
+
+            document.getElementById('playBtn').onclick = function () {
+                if (autoPlay.isPlaying()) autoPlay.stopPlay();
+                else autoPlay.startPlay();
+            };
+
+            // ⚙ toggles the floating settings panel (font + speed).
+            var panel = document.getElementById('settingsPanel');
+            var gear = document.getElementById('gearBtn');
+            if (gear && panel) {
+                gear.onclick = function (e) {
+                    e.stopPropagation();
+                    var opening = !panel.classList.contains('open');
+                    panel.classList.toggle('open');
+                    if (opening) {
+                        // Place the panel so its bottom-right corner sits
+                        // just above the gear's top-right corner.
+                        var r = gear.getBoundingClientRect();
+                        panel.style.position = 'fixed';
+                        panel.style.right = (window.innerWidth - r.right) + 'px';
+                        panel.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+                        panel.style.left = 'auto';
+                        panel.style.top = 'auto';
+                    }
+                };
+                // click anywhere outside the panel closes it
+                document.addEventListener('click', function (e) {
+                    if (!panel.classList.contains('open')) return;
+                    if (panel.contains(e.target)) return;
+                    if (e.target === gear) return;
+                    panel.classList.remove('open');
+                    if (typeof __vUpdate === 'function') __vUpdate();
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') panel.classList.remove('open');
+                });
+            }
+
+            // 📄 toggles the transcript panel.
+            var textBtn = document.getElementById('textBtn');
+            var transcriptBlock = document.getElementById('transcriptBlock');
+            if (textBtn && transcriptBlock) {
+                textBtn.onclick = function (e) {
+                    e.stopPropagation();
+                    transcriptBlock.classList.toggle('open');
+                    try { sessionStorage.setItem('st_tx_open',
+                        transcriptBlock.classList.contains('open') ? '1' : '0'); } catch (err) {}
+                };
+            }
+        }
+
+        // KEYBOARD SHORTCUTS
+        document.addEventListener('keydown', function (e) {
+            if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+            if (e.key === ' ' || e.key === 'Space' || e.code === 'Space') {
+                e.preventDefault();
+                var btn = document.getElementById('playBtn');
+                if (btn) btn.click();
+            }
+            if (e.key === 'r' || e.key === 'R') {
+                // let Ctrl+R / Cmd+R fall through to the browser (reload)
+                if (e.ctrlKey || e.metaKey) return;
+                e.preventDefault();
+                state.idx = 0;
+                loadFromTextbox();
+            }
+            if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                input.focus();
+                input.select();
+            }
+        });
+
+        // NAVIGATION - Arrow keys (STOP autoplay)
+        document.addEventListener('keydown', function (e) {
+            if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+            var items = state.blocks;
+            if (!items.length) return;
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                // let Alt+Arrow fall through to the browser (back/forward)
+                if (e.altKey) return;
+                e.preventDefault();
+                // Stop autoplay when user navigates manually
+                if (autoPlay && autoPlay.isPlaying()) {
+                    autoPlay.stopPlay();
+                }
+                if (e.key === 'ArrowLeft') {
+                    state.idx = Math.max(0, state.idx - 1);
+                } else {
+                    state.idx = Math.min(items.length - 1, state.idx + 1);
+                }
+                render();
+            }
+        });
+
+        // TEXTBOX AUTO-UPDATE
+        input.oninput = function () {
+            var raw = this.value;
+            state.blocks = splitBlocks(raw);
+            state.hasContent = state.blocks.length > 0;
+            state.idx = 0;
+            // DON'T render automatically - wait for control click
+            // Display stays showing current subtitle until user acts
+            saveState();
+        };
+
+        
+    buildMenu();
+        initMenu();
+        var __restored = loadState();
+        if (__restored) {
+            // rebuild blocks from restored script
+            state.blocks = splitBlocks(input.value);
+            state.hasContent = state.blocks.length > 0;
+            if (state.idx >= state.blocks.length) state.idx = Math.max(0, state.blocks.length - 1);
+            if (window.__speedWidget) window.__speedWidget.refresh();
+        } else {
+            loadFromTextbox();
+        }
+        __applyFontSizeLocal();
+        render();
+        if (typeof __vUpdate === 'function') __vUpdate();
+        __syncSizeLabel();
+        if (window.__speedWidget) window.__speedWidget.refresh();
+
+        // ============================================================
+        // MOBILE: tap left/right half of the display acts as ← / →
+        // Desktop mouse clicks are ignored.
+        // ============================================================
+        (function () {
+            var wrap = document.querySelector('.sub-wrap');
+            if (!wrap) return;
+
+            wrap.style.touchAction = 'manipulation';
+            wrap.style.webkitTapHighlightColor = 'transparent';
+
+            function step(dir) {
+                var items = state.blocks;
+                if (!items.length) return;
+                if (autoPlay && autoPlay.isPlaying()) autoPlay.stopPlay();
+                if (dir < 0) state.idx = Math.max(0, state.idx - 1);
+                else         state.idx = Math.min(items.length - 1, state.idx + 1);
+                render();
+            }
+
+            // Real touch taps only. touchend covers iOS/Android;
+            // pointerup with pointerType==='touch' covers modern Chromium.
+            // We do NOT listen to 'click' at all, so desktop mouse is a no-op.
+            function handleTouchPoint(clientX) {
+                var rect = wrap.getBoundingClientRect();
+                step((clientX - rect.left) < rect.width / 2 ? -1 : 1);
+            }
+
+            wrap.addEventListener('touchend', function (e) {
+                var t = e.changedTouches && e.changedTouches[0];
+                if (!t) return;
+                handleTouchPoint(t.clientX);
+            }, { passive: true });
+
+            wrap.addEventListener('pointerup', function (e) {
+                if (e.pointerType !== 'touch') return;
+                handleTouchPoint(e.clientX);
+            }, { passive: true });
+        })();
+
+        // ============================================================
+        // FIND  (like /go in the telegram app: jump to first match)
+        // ============================================================
+        (function () {
+            var findBtn   = document.getElementById('findBtn');
+            var findBar   = document.getElementById('findBar');
+            var findInput = document.getElementById('findInput');
+            var findStat  = document.getElementById('findStatus');
+            if (!findBtn || !findBar || !findInput) return;
+
+            function setStatus(txt) { if (findStat) findStat.textContent = txt || ''; }
+
+            function openFind() {
+                findBar.classList.add('open');
+                findInput.focus();
+                findInput.select();
+            }
+            function closeFind() {
+                findBar.classList.remove('open');
+                setStatus('');
+            }
+
+            findBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (findBar.classList.contains('open')) closeFind();
+                else openFind();
+                try { sessionStorage.setItem('st_fd_open',
+                    findBar.classList.contains('open') ? '1' : '0'); } catch (err) {}
+            });
+
+            findInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeFind();
+                    try { sessionStorage.setItem('st_fd_open', '0'); } catch (err) {}
+                    return;
+                }
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                var needle = (findInput.value || '').trim();
+                if (!needle) { setStatus(''); return; }
+                // Stop playback, jump to first block containing needle.
+                if (autoPlay && autoPlay.isPlaying()) autoPlay.stopPlay();
+                var blocks = state.blocks || [];
+                var lower = needle.toLowerCase();
+                var found = -1;
+                for (var i = 0; i < blocks.length; i++) {
+                    if (String(blocks[i]).toLowerCase().indexOf(lower) !== -1) {
+                        found = i; break;
+                    }
+                }
+                if (found === -1) { setStatus('0/0'); return; }
+                state.idx = found;
+                render();
+                setStatus((found + 1) + '/' + blocks.length);
+            });
+
+            // Click outside -> close.
+            document.addEventListener('click', function (e) {
+                if (!findBar.classList.contains('open')) return;
+                if (findBar.contains(e.target)) return;
+                if (e.target === findBtn) return;
+                closeFind();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeFind();
+            });
+        })();
+
+        // ============================================================
+        // FIND  (jump to first block containing needle, like /go)
+        // ============================================================
+        (function () {
+            var findBtn   = document.getElementById('findBtn');
+            var findBar   = document.getElementById('findBar');
+            var findInput = document.getElementById('findInput');
+            var findStat  = document.getElementById('findStatus');
+            if (!findBtn || !findBar || !findInput) return;
+
+            function setStatus(txt) { if (findStat) findStat.textContent = txt || ''; }
+            function openFind() {
+                findBar.classList.add('open');
+                findInput.focus();
+                findInput.select();
+            }
+            function closeFind() {
+                findBar.classList.remove('open');
+                setStatus('');
+            }
+
+            findBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (findBar.classList.contains('open')) closeFind();
+                else openFind();
+            });
+
+            findInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { e.preventDefault(); closeFind(); return; }
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                var needle = (findInput.value || '').trim();
+                if (!needle) { setStatus(''); return; }
+                if (autoPlay && autoPlay.isPlaying()) autoPlay.stopPlay();
+                var blocks = state.blocks || [];
+                var lower = needle.toLowerCase();
+                var found = -1;
+                for (var i = 0; i < blocks.length; i++) {
+                    if (String(blocks[i]).toLowerCase().indexOf(lower) !== -1) {
+                        found = i; break;
+                    }
+                }
+                if (found === -1) { setStatus('0/0'); return; }
+                state.idx = found;
+                render();
+                setStatus((found + 1) + '/' + blocks.length);
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!findBar.classList.contains('open')) return;
+                if (findBar.contains(e.target)) return;
+                if (e.target === findBtn) return;
+                closeFind();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeFind();
+            });
+        })();
+
+        // ============================================================
+        // FIND  (jump to first block containing needle, like /go)
+        // ============================================================
+        (function () {
+            var findBtn   = document.getElementById('findBtn');
+            var findBar   = document.getElementById('findBar');
+            var findInput = document.getElementById('findInput');
+            var findStat  = document.getElementById('findStatus');
+            if (!findBtn || !findBar || !findInput) return;
+
+            function setStatus(txt) { if (findStat) findStat.textContent = txt || ''; }
+            function openFind() {
+                findBar.classList.add('open');
+                findInput.focus();
+                findInput.select();
+            }
+            function closeFind() {
+                findBar.classList.remove('open');
+                setStatus('');
+            }
+
+            findBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (findBar.classList.contains('open')) closeFind();
+                else openFind();
+            });
+
+            findInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { e.preventDefault(); closeFind(); return; }
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                var needle = (findInput.value || '').trim();
+                if (!needle) { setStatus(''); return; }
+                if (autoPlay && autoPlay.isPlaying()) autoPlay.stopPlay();
+                var blocks = state.blocks || [];
+                var lower = needle.toLowerCase();
+                var found = -1;
+                for (var i = 0; i < blocks.length; i++) {
+                    if (String(blocks[i]).toLowerCase().indexOf(lower) !== -1) {
+                        found = i; break;
+                    }
+                }
+                if (found === -1) { setStatus('0/0'); return; }
+                state.idx = found;
+                render();
+                setStatus((found + 1) + '/' + blocks.length);
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!findBar.classList.contains('open')) return;
+                if (findBar.contains(e.target)) return;
+                if (e.target === findBtn) return;
+                closeFind();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeFind();
+            });
+        })();
+
+        // ============================================================
+        // PLAYLIST
+        // ============================================================
+        // ============================================================
+        // PLAYLISTS (multiple, each is its own block)
+        // ============================================================
+        var PL_INDEX_KEY = 'subtitles_playlists_v1';
+        var PL_BLOB_KEY  = 'subtitles_playlist_';
+        var PL_INDEX_PATH = 'playlists.json';
+        var PL_BLOB_DIR   = 'playlists/';
+        var LEGACY_FEED_KEY = 'subtitles_feed_v1';
+        var LEGACY_ITEM_KEY = 'subtitles_item_';
+
+        function __plId() { return 's' + Date.now() + Math.floor(Math.random()*1000); }
+        function __plPid() { return 'pl' + Date.now() + Math.floor(Math.random()*1000); }
+
+        // In-memory only. Disk is the store. Nothing survives reload.
+        var __ST_CACHE = { index: null, blobs: {}, hydratedOk: false };
+
+        function __plIndexLoad() {
+            return Array.isArray(__ST_CACHE.index) ? __ST_CACHE.index : [];
+        }
+        function __plIndexSave(arr) {
+            __ST_CACHE.index = arr;
+            if (typeof pSave === 'function') pSave('subtitles', PL_INDEX_KEY, PL_INDEX_PATH, arr);
+        }
+        function __plBlobLoad(pid) {
+            return __ST_CACHE.blobs[pid] || null;
+        }
+        function __plBlobSave(blob) {
+            __ST_CACHE.blobs[blob.id] = blob;
+            if (typeof pSave === 'function')
+                pSave('subtitles', PL_BLOB_KEY + blob.id, PL_BLOB_DIR + blob.id + '.json', blob);
+        }
+        function __plBlobDelete(pid) {
+            delete __ST_CACHE.blobs[pid];
+            if (typeof pDelete === 'function')
+                pDelete('subtitles', PL_BLOB_KEY + pid, PL_BLOB_DIR + pid + '.json');
+        }
+
+        // Boot: load index and every blob from disk, fill the cache, then
+        // render. On a host with no server, everything stays empty.
+        function __plHydrateFromDisk() {
+            if (typeof pLoad !== 'function') return Promise.resolve();
+            return pLoad('subtitles', PL_INDEX_KEY, PL_INDEX_PATH).then(function (idx) {
+                // null = no server / 404 / unreachable. Distinguish that from
+                // "server returned an empty array", so migrate can tell a
+                // fresh install apart from a failed load.
+                __ST_CACHE.hydratedOk = Array.isArray(idx);
+                idx = Array.isArray(idx) ? idx : [];
+                __ST_CACHE.index = idx;
+                __ST_CACHE.blobs = {};
+                var jobs = idx.map(function (meta) {
+                    return pLoad('subtitles', PL_BLOB_KEY + meta.id,
+                                 PL_BLOB_DIR + meta.id + '.json')
+                        .then(function (blob) {
+                            if (blob && Array.isArray(blob.items)) {
+                                __ST_CACHE.blobs[meta.id] = blob;
+                            }
+                        })
+                        .catch(function () {});
+                });
+                return Promise.all(jobs);
+            }).catch(function () {});
+        }
+        function __plFind(pid) {
+            var idx = __plIndexLoad();
+            for (var i = 0; i < idx.length; i++) if (idx[i].id === pid) return idx[i];
+            return null;
+        }
+        function __plCreate(name, slug) {
+            var pid = __plPid();
+            var idx = __plIndexLoad();
+            idx.push({ id: pid, name: name || 'playlist', slug: slug || null, updatedAt: Date.now() });
+            __plIndexSave(idx);
+            __plBlobSave({ id: pid, name: name || 'playlist', slug: slug || null, items: [], updatedAt: Date.now() });
+            return pid;
+        }
+        function __plDelete(pid) {
+            var idx = __plIndexLoad().filter(function (p) { return p.id !== pid; });
+            __plIndexSave(idx);
+            __plBlobDelete(pid);
+            if (state.currentPlaylistId === pid) {
+                state.currentItemId = null;
+                state.currentPlaylistId = null;
+                input.value = '';
+                state.blocks = [];
+                state.hasContent = false;
+                state.idx = 0;
+                render();
+            }
+        }
+        function __plRename(pid) {
+            var p = __plFind(pid);
+            if (!p) return;
+            var next = prompt('Playlist name:', p.name || 'playlist');
+            if (next == null) return;
+            next = String(next).trim() || 'playlist';
+            p.name = next;
+            p.updatedAt = Date.now();
+            var idx = __plIndexLoad().map(function (x) { return x.id === pid ? p : x; });
+            __plIndexSave(idx);
+            var blob = __plBlobLoad(pid) || { id: pid, items: [], updatedAt: Date.now() };
+            blob.name = next;
+            blob.updatedAt = p.updatedAt;
+            __plBlobSave(blob);
+            __plRender();
+        }
+        function __plRenameItem(pid, itemId) {
+            var blob = __plBlobLoad(pid);
+            if (!blob) return;
+            var item = null;
+            for (var i = 0; i < blob.items.length; i++) {
+                if (blob.items[i].id === itemId) { item = blob.items[i]; break; }
+            }
+            if (!item) return;
+            var next = prompt('Item name:', item.title || 'untitled');
+            if (next == null) return;
+            next = String(next).trim() || 'untitled';
+            item.title = next;
+            item.updatedAt = Date.now();
+            blob.updatedAt = Date.now();
+            __plBlobSave(blob);
+            __plRender();
+        }
+        function __plAddItem(pid, title, text) {
+            var blob = __plBlobLoad(pid) || { id: pid, name: 'playlist', items: [], updatedAt: Date.now() };
+            var item = { id: __plId(), title: title || 'untitled', text: text || '', updatedAt: Date.now() };
+            blob.items.push(item);
+            blob.updatedAt = item.updatedAt;
+            __plBlobSave(blob);
+            __plLoadItemIntoApp(pid, item.id);
+            __plRender();
+        }
+        function __plDeleteItem(pid, itemId) {
+            var blob = __plBlobLoad(pid);
+            if (!blob) return;
+            blob.items = blob.items.filter(function (x) { return x.id !== itemId; });
+            blob.updatedAt = Date.now();
+            __plBlobSave(blob);
+            if (state.currentItemId === itemId) {
+                state.currentItemId = null;
+                state.currentPlaylistId = null;
+                input.value = '';
+                state.blocks = [];
+                state.hasContent = false;
+                state.idx = 0;
+                render();
+            }
+            __plRender();
+        }
+        function __plSaveCurrentIntoItem() {
+            if (!state.currentItemId || !state.currentPlaylistId) return;
+            var blob = __plBlobLoad(state.currentPlaylistId);
+            if (!blob) return;
+            for (var i = 0; i < blob.items.length; i++) {
+                if (blob.items[i].id === state.currentItemId) {
+                    blob.items[i].text = input.value || '';
+                    blob.items[i].comments = chat.comments;
+                    blob.items[i].name = chat.name;
+                    blob.items[i].updatedAt = Date.now();
+                    break;
+                }
+            }
+            blob.updatedAt = Date.now();
+            __plBlobSave(blob);
+            var idx = __plIndexLoad();
+            for (var k = 0; k < idx.length; k++) {
+                if (idx[k].id === state.currentPlaylistId) { idx[k].updatedAt = Date.now(); break; }
+            }
+            __plIndexSave(idx);
+        }
+        function __plLoadItemIntoApp(pid, itemId) {
+            __plSaveCurrentIntoItem();
+            var blob = __plBlobLoad(pid);
+            if (!blob) return;
+            var item = null;
+            for (var i = 0; i < blob.items.length; i++) {
+                if (blob.items[i].id === itemId) { item = blob.items[i]; break; }
+            }
+            if (!item) return;
+            state.currentPlaylistId = pid;
+            state.currentItemId = itemId;
+            try {
+                sessionStorage.setItem('st_last_pl', pid);
+                sessionStorage.setItem('st_last_item', itemId);
+            } catch (e) {}
+            if (typeof __chatLoadFromItem === 'function') __chatLoadFromItem(item);
+            input.value = item.text || '';
+            state.blocks = splitBlocks(item.text || '');
+            state.hasContent = state.blocks.length > 0;
+            state.idx = 0;
+            // Bump the playlist so it floats to the top of the list.
+            var idx = __plIndexLoad();
+            for (var k = 0; k < idx.length; k++) {
+                if (idx[k].id === pid) { idx[k].updatedAt = Date.now(); break; }
+            }
+            __plIndexSave(idx);
+            render();
+        }
+        function __plRender() {
+            var host = document.getElementById('playlistsList');
+            if (!host) return;
+            var idx = __plIndexLoad();
+            idx.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+            host.innerHTML = '';
+            if (!idx.length) {
+                var empty = document.createElement('div');
+                empty.className = 'pl-empty';
+                empty.textContent = 'No playlists yet.';
+                host.appendChild(empty);
+                return;
+            }
+            idx.forEach(function (meta) {
+                var blob = __plBlobLoad(meta.id) || { id: meta.id, items: [] };
+                var block = document.createElement('div');
+                block.className = 'pl-block';
+
+                var head = document.createElement('div');
+                head.className = 'pl-head';
+                var nameEl = document.createElement('span');
+                nameEl.className = 'pl-name';
+                nameEl.textContent = meta.name || 'playlist';
+                head.appendChild(nameEl);
+                var edit = document.createElement('span');
+                edit.className = 'pl-btn';
+                edit.textContent = '\u270E';
+                edit.title = 'Rename';
+                edit.addEventListener('click', function (e) { e.stopPropagation(); __plRename(meta.id); });
+                head.appendChild(edit);
+                var del = document.createElement('span');
+                del.className = 'pl-btn del';
+                del.textContent = '\u00d7';
+                del.title = 'Delete playlist';
+                del.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (!confirm('Delete playlist "' + (meta.name || 'playlist') + '"?')) return;
+                    __plDelete(meta.id);
+                    __plRender();
+                });
+                head.appendChild(del);
+                block.appendChild(head);
+
+                var addBtn = document.createElement('button');
+                addBtn.className = 'pl-new';
+                addBtn.textContent = '+ New';
+                addBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    __plSaveCurrentIntoItem();
+                    __plAddItem(meta.id, 'untitled', '');
+                });
+                block.appendChild(addBtn);
+
+                (blob.items || []).slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).forEach(function (item) {
+                    var row = document.createElement('div');
+                    row.className = 'pl-row' + (item.id === state.currentItemId ? ' active' : '');
+
+                    // ▶ play button on the left.
+                    var play = document.createElement('span');
+                    play.className = 'pl-row-play';
+                    play.textContent = '\u25B6';
+                    play.title = 'Play';
+                    play.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        __plLoadItemIntoApp(meta.id, item.id);
+                        if (autoPlay && !autoPlay.isPlaying()) autoPlay.startPlay();
+                    });
+                    row.appendChild(play);
+
+                    var t = document.createElement('span');
+                    t.className = 'pl-row-title';
+                    // Fallback title: first words of the script.
+                    var label = item.title;
+                    if (!label || label === 'untitled') {
+                        var body = String(item.text || '').replace(/\s+/g, ' ').trim();
+                        label = body ? (body.split(' ').slice(0, 6).join(' ') +
+                                        (body.split(' ').length > 6 ? '\u2026' : ''))
+                                     : 'untitled';
+                    }
+                    t.textContent = label;
+                    row.appendChild(t);
+                    var ed = document.createElement('span');
+                    ed.className = 'pl-row-ed';
+                    ed.textContent = '\u270E';
+                    ed.title = 'Rename item';
+                    ed.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        __plRenameItem(meta.id, item.id);
+                    });
+                    row.appendChild(ed);
+                    var x = document.createElement('span');
+                    x.className = 'pl-row-x';
+                    x.textContent = '\u00d7';
+                    x.title = 'Delete item';
+                    x.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        if (!confirm('Delete "' + (item.title || 'untitled') + '"?')) return;
+                        __plDeleteItem(meta.id, item.id);
+                    });
+                    row.appendChild(x);
+                    row.addEventListener('click', function () {
+                        __plLoadItemIntoApp(meta.id, item.id);
+                        __plRender();
+                    });
+                    block.appendChild(row);
+                });
+
+                host.appendChild(block);
+            });
+        }
+        function __plToggle(force) {
+            var el = document.getElementById('playlistsBlock');
+            if (!el) return;
+            var open = (typeof force === 'boolean') ? force : (el.style.display === 'none');
+            el.style.display = open ? 'block' : 'none';
+            try { sessionStorage.setItem('st_pl_open', open ? '1' : '0'); } catch (e) {}
+            if (open) __plRender();
+        }
+
+        function __plMigrateLegacy() {
+            // Nothing to migrate: localStorage is gone.
+            // Only seed a default playlist on a genuinely fresh install:
+            // the index loaded OK and is empty. If the load failed (no
+            // server), stay empty and don't write.
+            if (!__ST_CACHE.hydratedOk) return;
+            if (__plIndexLoad().length) return;
+            __plCreate('default');
+        }
+
+        (function () {
+            var bar = document.querySelector('.bottom-bar');
+            if (!bar) return;
+            var btn = document.createElement('button');
+            btn.className = 'menu-btn bar-pl';
+            btn.id = 'playlistBtn';
+            btn.title = 'Playlists';
+            btn.textContent = '\u2630';
+            var tb = document.getElementById('textBtn');
+            if (tb) bar.insertBefore(btn, tb);
+            else bar.appendChild(btn);
+            btn.onclick = function (e) { e.stopPropagation(); __plToggle(); };
+        })();
+        (function () {
+            var nb = document.getElementById('newPlaylistBtn');
+            if (!nb) return;
+            nb.onclick = function () {
+                __plCreate('playlist');
+                __plRender();
+            };
+        })();
+
+        __plHydrateFromDisk().then(function () {
+            __plMigrateLegacy();
+            __plRender();
+            // Restore last-loaded item, or fall back to default.
+            try {
+                var pid = sessionStorage.getItem('st_last_pl');
+                var iid = sessionStorage.getItem('st_last_item');
+                if (pid && iid) {
+                    __plLoadItemIntoApp(pid, iid);
+                } else {
+                    __plEnsureDefaultItem();
+                    render();
+                }
+            } catch (e) {}
+        });
+
+        // LAYER 2: chat button toggles the panel open/closed.
+        var __chatOpen = false;
+        (function () {
+            var btn = document.getElementById('chatBtn');
+            var panel = document.getElementById('chatBlock');
+            if (!btn || !panel) return;
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                __chatOpen = !__chatOpen;
+                panel.classList.toggle('open', __chatOpen);
+                try { sessionStorage.setItem('st_ch_open', __chatOpen ? '1' : '0'); } catch (err) {}
+            });
+        })();
+
+        // Layer 2.5: if a duplicate .chat-block still exists in the CSS,
+        // it's dead — the live panel is .chat-panel. Nothing to do.
+
+        // LAYER 5: storage + render. Panel shows the current block's
+        // comments. Switching blocks switches the panel.
+        var chat = {
+            comments: {},
+            name: 'Alex',
+        };
+
+        function __chatLoadFromItem(item) {
+            chat.comments = {};
+            if (item && item.comments && typeof item.comments === 'object') {
+                for (var k in item.comments) {
+                    if (Object.prototype.hasOwnProperty.call(item.comments, k)) {
+                        chat.comments[k] = item.comments[k].slice();
+                    }
+                }
+            }
+            if (item && typeof item.name === 'string' && item.name) {
+                chat.name = item.name;
+            }
+            var nameEl = document.getElementById('chatName');
+            if (nameEl) nameEl.value = chat.name;
+        }
+
+        function __chatSaveToItem() {
+            // Always write to the global livechat file. If an item is loaded,
+            // also mirror into the item's blob so it travels with the item.
+            if (typeof pSave === 'function') {
+                pSave('subtitles', 'subtitles_livechat_v1', 'livechat.json',
+                      { comments: chat.comments, name: chat.name, updatedAt: Date.now() });
+            }
+            if (!state.currentItemId || !state.currentPlaylistId) return;
+            var blob = __plBlobLoad(state.currentPlaylistId);
+            if (!blob) return;
+            for (var i = 0; i < blob.items.length; i++) {
+                if (blob.items[i].id === state.currentItemId) {
+                    blob.items[i].comments = chat.comments;
+                    blob.items[i].name = chat.name;
+                    blob.items[i].updatedAt = Date.now();
+                    break;
+                }
+            }
+            blob.updatedAt = Date.now();
+            __plBlobSave(blob);
+        }
+
+        function __chatRender() {
+            if (typeof chat === 'undefined' || !chat) return;
+            var host = document.getElementById('chatList');
+            if (!host) return;
+            host.innerHTML = '';
+            // Accumulating, like YouTube: show every comment from block 0
+            // up to and including the current block. Nothing drops when
+            // you move on.
+            var any = false;
+            for (var i = 0; i <= state.idx; i++) {
+                var arr = chat.comments[String(i)] || [];
+                for (var j = 0; j < arr.length; j++) {
+                    any = true;
+                    var c = arr[j];
+                    var row = document.createElement('div');
+                    row.className = 'chat-line';
+                    var n = document.createElement('span');
+                    n.className = 'chat-name';
+                    n.textContent = (c.name || 'you') + ': ';
+                    row.appendChild(n);
+                    row.appendChild(document.createTextNode(c.text || ''));
+                    host.appendChild(row);
+                }
+            }
+            if (!any) {
+                var e = document.createElement('div');
+                e.className = 'chat-empty';
+                e.textContent = 'no comments yet';
+                host.appendChild(e);
+            }
+            host.scrollTop = host.scrollHeight;
+        }
+
+        function __chatExportText() {
+            var out = [];
+            for (var i = 0; i < state.blocks.length; i++) {
+                var arr = chat.comments[String(i)] || [];
+                if (!arr.length) continue;
+                if (out.length) out.push('');
+                out.push('[script]');
+                out.push(state.blocks[i]);
+                out.push('');
+                var last = null;
+                arr.forEach(function (c) {
+                    if (c.name !== last) {
+                        if (last !== null) out.push('');
+                        out.push('[' + (c.name || 'you') + ']');
+                        last = c.name;
+                    }
+                    out.push(c.text || '');
+                });
+            }
+            return out.join('\n');
+        }
+
+        (function () {
+            var exp = document.getElementById('chatExport');
+            if (exp) {
+                exp.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var txt = __chatExportText();
+                    if (!txt) return;
+                    navigator.clipboard.writeText(txt).then(function () {
+                        exp.textContent = '✓';
+                        setTimeout(function () { exp.textContent = '⧉'; }, 900);
+                    }).catch(function () {});
+                });
+            }
+        })();
+
+        (function () {
+            var send = document.getElementById('chatSend');
+            var txt  = document.getElementById('chatText');
+            var nm   = document.getElementById('chatName');
+            if (!send || !txt) return;
+
+            function submit() {
+                var v = (txt.value || '').trim();
+                if (!v) return;
+                var key = String(state.idx);
+                if (!chat.comments[key]) chat.comments[key] = [];
+                chat.comments[key].push({ name: chat.name || 'you', text: v });
+                txt.value = '';
+                txt.focus();
+                __chatRender();
+                __chatSaveToItem();
+            }
+
+            send.addEventListener('click', submit);
+            txt.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    submit();
+                }
+            });
+            if (nm) {
+                nm.addEventListener('input', function () {
+                    chat.name = this.value || 'you';
+                    __chatSaveToItem();
+                });
+            }
+        })();
+
+        input.addEventListener('input', function () {
+            // Auto-attach to a default item if nothing is loaded, so text
+            // and comments have somewhere to persist.
+            if (!state.currentItemId) {
+                __plEnsureDefaultItem();
+            }
+            __plSaveCurrentIntoItem();
+        });
+
+        function __plEnsureDefaultItem() {
+            var idx = __plIndexLoad();
+            var pid = null;
+            for (var i = 0; i < idx.length; i++) {
+                if (idx[i] && idx[i].name === 'default') { pid = idx[i].id; break; }
+            }
+            if (!pid) pid = __plCreate('default');
+            var blob = __plBlobLoad(pid);
+            if (!blob) return;
+            var itemId = null;
+            if (!blob.items || !blob.items.length) {
+                itemId = __plId();
+                blob.items = blob.items || [];
+                blob.items.push({
+                    id: itemId,
+                    title: 'default',
+                    text: input.value || '',
+                    comments: chat.comments || {},
+                    name: chat.name || 'Alex',
+                    updatedAt: Date.now()
+                });
+                blob.updatedAt = Date.now();
+                __plBlobSave(blob);
+            } else {
+                itemId = blob.items[0].id;
+            }
+            state.currentPlaylistId = pid;
+            state.currentItemId = itemId;
+            try {
+                sessionStorage.setItem('st_last_pl', pid);
+                sessionStorage.setItem('st_last_item', itemId);
+            } catch (e) {}
+        }
+
+        // Load the global livechat on boot. When an item is loaded later,
+        // __chatLoadFromItem replaces these with the item's own comments.
+        (function () {
+            if (typeof pLoad !== 'function') return;
+            pLoad('subtitles', 'subtitles_livechat_v1', 'livechat.json').then(function (d) {
+                if (!d || typeof d !== 'object') return;
+                if (d.comments && typeof d.comments === 'object') {
+                    chat.comments = d.comments;
+                }
+                if (typeof d.name === 'string' && d.name) {
+                    chat.name = d.name;
+                    var nm = document.getElementById('chatName');
+                    if (nm) nm.value = chat.name;
+                }
+                if (typeof __chatRender === 'function') __chatRender();
+            }).catch(function () {});
+        })();
+
+        // Find bar does not persist across reload: it opens on click,
+        // not on page load. (The save side still writes st_fd_open.)
+        try { sessionStorage.setItem('st_fd_open', '0'); } catch (e) {}
+
+        // Restore font size.
+        (function () {
+            try {
+                var f = parseInt(sessionStorage.getItem('st_font'), 10);
+                if (isFinite(f) && f >= 10 && f <= 60) {
+                    state.fontSize = f;
+                    __applyFontSizeLocal();
+                    __syncSizeLabel();
+                }
+            } catch (e) {}
+        })();
+
+        // Restore WPM.
+        (function () {
+            try {
+                var w = parseInt(sessionStorage.getItem('st_wpm'), 10);
+                if (isFinite(w) && w >= 50 && w <= 999) {
+                    state.wpm = w;
+                    var sv = document.getElementById('speedValue');
+                    if (sv) sv.value = String(w);
+                    if (window.__speedWidget && typeof window.__speedWidget.refresh === 'function') {
+                        window.__speedWidget.refresh();
+                    }
+                    if (typeof __vUpdate === 'function') __vUpdate();
+                }
+            } catch (e) {}
+        })();
+
+        // Restore the last-loaded playlist item. Comments and text come
+        // back with it. Runs after __plHydrateFromDisk resolves so the
+        // blobs are in the cache.
+        __plHydrateFromDisk().then(function () {
+            try {
+                var pid = sessionStorage.getItem('st_last_pl');
+                var iid = sessionStorage.getItem('st_last_item');
+                if (pid && iid) __plLoadItemIntoApp(pid, iid);
+            } catch (e) {}
+        });
+
+        // Restore panel open/closed state from sessionStorage.
+        (function () {
+            try {
+                if (sessionStorage.getItem('st_pl_open') === '1') __plToggle(true);
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem('st_ch_open') === '1') {
+                    __chatOpen = true;
+                    var cp = document.getElementById('chatBlock');
+                    if (cp) cp.classList.add('open');
+                    if (typeof __chatRender === 'function') __chatRender();
+                }
+            } catch (e) {}
+            try {
+                if (sessionStorage.getItem('st_tx_open') === '1') {
+                    var tb = document.getElementById('transcriptBlock');
+                    if (tb) tb.classList.add('open');
+                }
+            } catch (e) {}
+        })();
+
+
+</script>
+        <script src="../../shared/bridge.js"></script>
+
+<script>
+(function(){
+  function apply(u){
+    if (!u || typeof u.name !== 'string' || !u.name.trim()) return;
+    var n = u.name.trim();
+    try {
+      if (typeof chat !== 'undefined' && chat) chat.name = n;
+      var nm = document.getElementById('chatName');
+      if (nm) nm.value = n;
+    } catch(e) {}
+  }
+  function load(){
+    fetch('/user', {cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(u){
+      window.__userName = u && u.name ? u.name : 'Alex';
+      apply(u);
+      // reapply whenever the name input is re-rendered with the old value
+      setInterval(function(){
+        var nm = document.getElementById('chatName');
+        if (!nm) return;
+        if (nm.value && nm.value.trim() !== window.__userName) {
+          apply({name: window.__userName});
+        }
+      }, 500);
+    }).catch(function(){});
+  }
+  window.stLoadUserName = load;
+  load();
+})();
+</script>
+</body>
+
+</html>

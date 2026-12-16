@@ -1,0 +1,2905 @@
+<!DOCTYPE html>
+<!-- v0.5 ; Discord-style multi-persona chat -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Discord Simulator</title>
+    <style>
+        /* ============================================
+           DISCORD DARK THEME - Full Implementation
+           ============================================ */
+        
+        /* ----- GLOBAL RESET & BASE ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: #2a2d33 #3a3d44;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #3a3d44;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2d33;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #1a1a1a;
+        }
+        
+        body {
+            background: #313338;
+            color: #dcddde;
+            font-family: 'Whitney', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* ----- APP LAYOUT ----- */
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            background: #313338;
+        }
+        
+        /* ============================================
+           SIDEBAR - Discord Server/Channel Style
+           ============================================ */
+        .sidebar {
+            width: 240px;
+            background: #26292f;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            position: relative;
+        }
+        
+        /* Server Header */
+        .server-header {
+            padding: 12px 16px;
+            border-bottom: 2px solid #3a3d44;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            /* cursor: pointer; removed */
+            min-height: 48px;
+            background: #26292f;
+            transition: background 0.1s ease;
+        }
+        
+        /* .server-header:hover removed - no hover effect */
+        
+        .server-header .server-name {
+            color: #dbdee1;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        
+        /* .server-header .server-arrow removed */
+        
+        /* Channel Categories */
+        .channel-category {
+            padding: 16px 16px 4px 16px;
+            color: #b9c0c9;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            user-select: none;
+        }
+        
+        /* Chat List */
+        .chats-controls {
+            padding: 8px 16px;
+        }
+        
+        .sidebar-new-chat {
+            width: 100%;
+            padding: 10px 12px;
+            background: #5865f2;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            /* cursor: pointer; removed */
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.15s ease;
+            letter-spacing: 0.2px;
+        }
+        
+        .sidebar-new-chat:hover {
+            background: #4752c4;
+        }
+        
+        .sidebar-new-chat:active {
+            transform: scale(0.98);
+        }
+        
+        .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 8px;
+        }
+        
+        .chat-item {
+            padding: 6px 12px;
+            /* cursor: pointer; removed */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 4px;
+            margin: 1px 0;
+            transition: background 0.1s ease;
+            color: #b9c0c9;
+            font-size: 15px;
+            font-weight: 500;
+            min-height: 32px;
+            position: relative;
+        }
+        
+        .chat-item:hover {
+            background: #3a3d44;
+            color: #dbdee1;
+        }
+        
+        .chat-item.active {
+            background: #3a3d44;
+            color: #dbdee1;
+        }
+        
+        .chat-item .chat-name {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .chat-item .chat-name::before {
+            content: '#';
+            color: #b9c0c9;
+            margin-right: 4px;
+            font-weight: 400;
+        }
+        
+        .chat-item.active .chat-name::before {
+            color: #dbdee1;
+        }
+        
+        .chat-item-actions {
+            display: flex;
+            gap: 2px;
+            opacity: 0;
+            transition: opacity 0.1s ease;
+            flex-shrink: 0;
+        }
+        
+        .chat-item:hover .chat-item-actions {
+            opacity: 1;
+        }
+        
+        .chat-action-btn {
+            background: transparent;
+            border: none;
+            color: #b9c0c9;
+            /* cursor: pointer; removed */
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 14px;
+            transition: color 0.1s ease;
+            line-height: 1;
+        }
+        
+        .chat-action-btn:hover {
+            color: #dbdee1;
+        }
+        
+        .chat-action-btn.delete:hover {
+            color: #f23f42;
+        }
+        
+        /* Footer */
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid #3a3d44;
+            margin-top: auto;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-footer button {
+            background: transparent;
+            color: #b9c0c9;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            /* cursor: pointer; removed */
+            font-size: 18px;
+            transition: color 0.1s ease;
+            line-height: 1;
+        }
+        
+        .sidebar-footer button:hover {
+            color: #dbdee1;
+        }
+        
+        /* ============================================
+           MAIN CONTENT - Discord Channel View
+           ============================================ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #313338;
+            min-width: 0;
+        }
+        
+        /* ----- TOP BAR / CHANNEL HEADER ----- */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #3a3d44;
+            background: #313338;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+            min-height: 48px;
+            flex-shrink: 0;
+            gap: 12px;
+        }
+        
+        .menu-toggle {
+            background: transparent;
+            color: #b5bac1;
+            border: none;
+            padding: 4px 8px;
+            /* cursor: pointer; removed */
+            border-radius: 4px;
+            font-size: 20px;
+            transition: color 0.1s ease;
+            line-height: 1;
+            display: none;
+        }
+        
+        .menu-toggle:hover {
+            color: #dbdee1;
+            cursor: pointer;
+        }
+        
+        .channel-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            overflow: hidden;
+        }
+        
+        .channel-info .channel-icon {
+            color: #b9c0c9;
+            font-weight: 400;
+        }
+        
+        #currentChatName {
+            font-weight: 600;
+            font-size: 16px;
+            color: #dbdee1;
+            letter-spacing: 0.2px;
+            flex-shrink: 0;
+        }
+        
+        .channel-topic {
+            color: #b9c0c9;
+            font-size: 14px;
+            font-weight: 400;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: none;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        
+        .top-controls {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        
+        .top-controls button {
+            padding: 6px 10px;
+            background: transparent;
+            color: #b5bac1;
+            border: none;
+            /* cursor: pointer; removed */
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.1s ease, color 0.1s ease;
+            line-height: 1;
+        }
+        
+        .top-controls button:hover {
+            background: #3a3d44;
+            color: #dbdee1;
+        }
+        
+        #clearButton {
+            color: #f23f42;
+        }
+        
+        #clearButton:hover {
+            background: #3a3d44;
+            color: #f23f42;
+        }
+        
+        /* ============================================
+           MESSAGES AREA - Discord Style
+           ============================================ */
+        #chatMessages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px 0 20px;
+            background: #313338;
+        }
+        
+        /* Message group - Discord style */
+        .message-group {
+            margin: 8px 0;
+        }
+        
+        .message-group .message-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 2px;
+            padding-left: 48px;
+        }
+        
+        .message-group .message-username {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            /* cursor: pointer; removed */
+        }
+        
+        .message-group .message-username:hover {
+            text-decoration: underline;
+        }
+        
+                /* FIXED: All messages left-aligned */
+      .message-container {
+            display: flex;
+            margin: 1px 0;
+            align-items: flex-start;
+            padding: 1px 0;
+            border-radius: 4px;
+            transition: background 0.1s ease;
+            position: relative;
+        }
+        
+        .message-container:hover {
+            background: transparent;
+        }
+        
+        .message-container.sent {
+            justify-content: flex-start;
+        }
+        
+        .message-container.received {
+            justify-content: flex-start;
+        }
+        
+        .message-container .avatar-wrapper {
+            width: 32px;
+            flex-shrink: 0;
+            margin: 0 12px 0 4px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 2px;
+        }
+        
+        .message-container.sent .avatar-wrapper {
+            order: 0;
+            margin-left: 4px;
+            margin-right: 12px;
+        }
+        
+        .message-container.received .avatar-wrapper {
+            order: 0;
+            margin-right: 12px;
+            margin-left: 4px;
+        }
+        
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 13px;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            flex-shrink: 0;
+            user-select: none;
+            position: relative;
+        }
+        
+        /* Status indicator on avatar */
+        .message-avatar .status-dot {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid #313338;
+            background: #23a55a;
+        }
+        
+        /* .message-avatar .status-dot.offline removed - all green now */
+        
+        .message-bubble {
+            padding: 6px 12px;
+            border-radius: 8px;
+            max-width: 80%;
+            word-wrap: break-word;
+            font-size: 15px;
+            line-height: 1.375;
+            color: #dbdee1;
+            transition: opacity 0.1s ease;
+            position: relative;
+        }
+        
+        .message-container.sent .message-bubble {
+            background: transparent !important;
+            color: #dbdee1;
+            border-radius: 0;
+        }
+        
+        .message-container.received .message-bubble {
+            background: transparent !important;
+            color: #dbdee1;
+            border-radius: 0;
+        }
+        
+                        /* Timestamp divider */
+                /* ============================================
+           INPUT AREA - Discord Chat Input
+           ============================================ */
+        .input-area {
+            padding: 0 16px 24px 16px;
+            border-top: none;
+            background: transparent;
+            flex-shrink: 0;
+        }
+        
+        .input-container {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            background: #3a3d44;
+            border-radius: 8px;
+            padding: 4px 4px 4px 16px;
+            border: 2px solid transparent;
+            transition: border-color 0.15s ease;
+        }
+        
+        .input-container:focus-within {
+            border-color: #5865f2;
+        }
+        
+        .input-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 0;
+        }
+        
+        .input-actions button {
+            background: transparent;
+            border: none;
+            color: #b9c0c9;
+            /* cursor: pointer; removed */
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-size: 18px;
+            transition: color 0.1s ease;
+            line-height: 1;
+        }
+        
+        .input-actions button:hover {
+            color: #dbdee1;
+        }
+        
+        #messageInput {
+            flex: 1;
+            padding: 10px 0;
+            background: transparent;
+            color: #dbdee1;
+            border: none;
+            resize: none;
+            font-family: inherit;
+            border-radius: 0;
+            font-size: 15px;
+            line-height: 1.375;
+            max-height: 200px;
+            outline: none;
+            min-height: 24px;
+        }
+        
+        #messageInput::placeholder {
+            color: #b9c0c9;
+        }
+        
+        #sendButton {
+            padding: 8px 16px;
+            background: #5865f2;
+            color: #ffffff;
+            border: none;
+            /* cursor: pointer; removed */
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.15s ease;
+            align-self: flex-end;
+            margin: 4px;
+            flex-shrink: 0;
+            letter-spacing: 0.2px;
+        }
+        
+        #sendButton:hover {
+            background: #4752c4;
+        }
+        
+        #sendButton:active {
+            transform: scale(0.97);
+        }
+        
+        .typing-indicator.visible {
+            display: flex;
+        }
+        
+        .typing-indicator .typing-dots {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        
+        .typing-indicator .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: #b9c0c9;
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite;
+        }
+        
+        .typing-indicator .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-indicator .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typingBounce {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-6px);
+            }
+        }
+        
+        /* ============================================
+           PERSONAS - Discord Member List
+           ============================================ */
+        .personas-container {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 0 4px;
+        }
+        
+        .persona-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            transition: transform 0.1s ease;
+            position: relative;
+        }
+        
+        /* .persona-wrapper:hover removed - no animation */
+        
+        .persona {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* cursor: pointer; removed */
+            border: 3px solid transparent;
+            font-weight: 600;
+            font-size: 14px;
+            user-select: none;
+            transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+            position: relative;
+        }
+        
+        /* .persona:hover removed - no animation */
+        
+        .persona.active {
+            border-color: #5865f2;
+            box-shadow: 0 0 0 4px rgba(88, 101, 242, 0.5);
+            outline: 2px solid #5865f2;
+            outline-offset: 2px;
+        }
+        
+        .persona .status-ring {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 12px;
+            height: 12px;
+            background: #23a55a;
+            border-radius: 50%;
+            border: 2px solid #26292f;
+        }
+        
+        /* .persona .status-ring.offline removed - all green now */
+        
+        .persona.add-persona {
+            background: #3a3d44 !important;
+            border: 2px dashed #8a919a;
+            font-size: 20px;
+            color: #b9c0c9;
+            text-shadow: none;
+        }
+        
+        .persona.add-persona:hover {
+            border-color: #5865f2;
+            color: #dbdee1;
+            background: #3a3d44 !important;
+        }
+        
+        .persona-name {
+            font-size: 10px;
+            color: #b9c0c9;
+            text-align: center;
+            max-width: 44px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            user-select: none;
+            font-weight: 500;
+            letter-spacing: 0.1px;
+        }
+        
+        /* ============================================
+           MODALS - Discord Style
+           ============================================ */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1002;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+        
+        .modal-content {
+            background: #2b2d31;
+            padding: 24px;
+            border-radius: 8px;
+            width: 440px;
+            max-width: 90vw;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            animation: modalIn 0.2s ease;
+        }
+
+        /* modal-fit patch */
+        .modal {
+            padding: 16px;
+            overflow: hidden;
+        }
+        .modal-content {
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .modal-content > h3 {
+            flex-shrink: 0;
+        }
+        .modal-content #botFields,
+        .modal-content #speakerFields {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .modal-content #botResponsesText,
+        .modal-content #speakerScriptText {
+            max-height: 40vh;
+            min-height: 80px;
+        }
+        .modal-buttons {
+            flex-shrink: 0;
+            position: sticky;
+            bottom: 0;
+            background: #2b2d31;
+            padding-top: 8px;
+        }
+
+        /* modal-hide patch */
+        .modal:not([style*="display: flex"]) .modal-content,
+        .modal[style*="display: none"] .modal-content {
+            display: none;
+        }
+        .modal[style*="display: flex"] .modal-buttons {
+            position: sticky;
+            bottom: 0;
+            background: #2b2d31;
+            padding-top: 8px;
+        }
+        @media (max-height: 600px) {
+            .modal-content {
+                max-height: calc(100vh - 16px);
+                padding: 16px;
+            }
+            .modal-content #botResponsesText,
+            .modal-content #speakerScriptText {
+                max-height: 26vh;
+                min-height: 60px;
+            }
+        }
+        
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        .modal-content h3 {
+            color: #dbdee1;
+            font-size: 20px;
+            font-weight: 600;
+            margin: 0 0 16px 0;
+            letter-spacing: 0.2px;
+        }
+        
+        .modal-content p {
+            color: #b9c0c9;
+            font-size: 15px;
+            line-height: 1.5;
+            margin: 8px 0;
+        }
+        
+        .modal input {
+            width: 100%;
+            padding: 10px 12px;
+            margin: 4px 0 8px 0;
+            background: #1e1f22;
+            color: #dbdee1;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            font-size: 15px;
+            transition: border-color 0.15s ease;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        
+        .modal input:focus {
+            outline: none;
+            border-color: #5865f2;
+        }
+        
+        .modal input::placeholder {
+            color: #8a919a;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .modal-buttons button {
+            padding: 8px 20px;
+            background: #5865f2;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            /* cursor: pointer; removed */
+            font-weight: 500;
+            font-size: 14px;
+            transition: background 0.15s ease;
+            font-family: inherit;
+            letter-spacing: 0.2px;
+        }
+        
+        .modal-buttons button:hover {
+            background: #4752c4;
+        }
+        
+        .modal-buttons button:active {
+            transform: scale(0.97);
+        }
+        
+        .modal-buttons .btn-secondary {
+            background: transparent;
+            color: #b9c0c9;
+        }
+        
+        .modal-buttons .btn-secondary:hover {
+            background: #26292f;
+            color: #dbdee1;
+        }
+        
+        .modal-buttons .btn-danger {
+            background: #f23f42;
+            color: #ffffff;
+            margin-right: auto;
+        }
+        
+        .modal-buttons .btn-danger:hover {
+            background: #d3383a;
+        }
+        
+        /* Color picker */
+        .color-palette {
+            width: 100%;
+            height: 100px;
+            border-radius: 6px;
+            margin: 8px 0;
+            cursor: crosshair;
+            border: 2px solid #26292f;
+            background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .color-palette::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, rgba(255,255,255,1), rgba(255,255,255,0.5), rgba(0,0,0,0), rgba(0,0,0,0.5), rgba(0,0,0,1));
+            pointer-events: none;
+        }
+        
+        .color-preview {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            margin: 0;
+            border: 2px solid #26292f;
+            flex-shrink: 0;
+            transition: background 0.1s ease;
+        }
+        
+        .color-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 8px 0 4px 0;
+        }
+        
+        .symbol-input {
+            text-align: center;
+            font-size: 18px;
+            height: 44px;
+            font-weight: 600;
+        }
+        
+        /* ============================================
+           UTILITY
+           ============================================ */
+        .received [href^="http"] {
+            color: #9dc0ff;
+            text-decoration: none;
+        }
+        
+        .received [href^="http"]:hover {
+            color: #a8c8ff;
+            text-decoration: underline;
+        }
+        
+        .spoiler {
+            color: transparent;
+            background: #3a3d44;
+            border-radius: 3px;
+            padding: 0 2px;
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+        
+        .spoiler:hover {
+            color: inherit;
+            background: transparent;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100%;
+                z-index: 1001;
+                transform: translateX(-100%);
+                transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+                width: 280px;
+                box-shadow: 2px 0 16px rgba(0, 0, 0, 0.3);
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .message-bubble {
+                max-width: 85%;
+            }
+            
+            .channel-topic {
+                max-width: none;
+            }
+            
+            .top-controls button {
+                padding: 4px 8px;
+                font-size: 13px;
+            }
+            
+            .modal-content {
+                width: 95vw;
+                padding: 20px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .message-bubble {
+                max-width: 90%;
+                font-size: 14px;
+            }
+            
+            .message-avatar {
+                width: 28px;
+                height: 28px;
+                font-size: 11px;
+            }
+            
+            .message-group .message-header {
+                padding-left: 40px;
+            }
+            
+            .persona {
+                width: 32px;
+                height: 32px;
+                font-size: 12px;
+            }
+            
+            .top-bar {
+                padding: 8px 12px;
+            }
+            
+            #chatMessages {
+                padding: 12px 12px 0 12px;
+            }
+            
+            .input-area {
+                padding: 0 12px 16px 12px;
+            }
+            
+            .input-container {
+                padding: 4px 4px 4px 12px;
+            }
+        }
+    
+        /* modal-scroll patch */
+        .modal {
+            overflow: hidden;
+        }
+        .modal-content {
+            max-height: calc(100vh - 32px);
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+        }
+        @media (max-width: 768px) {
+            .modal-content {
+                max-height: calc(100vh - 24px);
+                max-height: calc(100dvh - 24px);
+            }
+        }
+
+    
+        /* modal-layout-reset patch */
+        .modal {
+            overflow: hidden;
+            padding: 16px;
+        }
+        .modal-content {
+            display: block;              /* was flex, caused overlap */
+            max-height: calc(100vh - 32px);
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        .modal-content > * {
+            flex: none;                  /* neutralize old flex rules */
+        }
+        .modal-content h3 {
+            margin: 0 0 12px 0;
+        }
+        .modal-content #personaTypeRow,
+        .modal-content #botFields,
+        .modal-content #speakerFields {
+            display: block;              /* was flex column, caused stacking */
+            margin: 8px 0;
+        }
+        .modal-content #botFields[style*="display: none"],
+        .modal-content #speakerFields[style*="display: none"],
+        .modal-content #botFields[style*="display:none"],
+        .modal-content #speakerFields[style*="display:none"] {
+            display: none !important;
+        }
+        .modal-content textarea {
+            display: block;
+            margin: 4px 0;
+        }
+        .modal-content .color-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 8px 0 4px 0;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+            position: static;            /* was sticky, caused overlap */
+            background: transparent;
+            padding-top: 0;
+        }
+        .modal-buttons .btn-danger {
+            margin-right: auto;
+        }
+
+    
+        /* modal-buttons-bottom patch */
+        .modal-content {
+            position: relative;
+            padding-bottom: 0;
+        }
+        .modal-buttons {
+            position: sticky;
+            bottom: 0;
+            margin-top: 16px;
+            margin-left: -24px;
+            margin-right: -24px;
+            padding: 12px 24px 16px 24px;
+            background: #232428;
+            border-top: 1px solid #1a1b1e;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            z-index: 2;
+        }
+        .modal-buttons .btn-danger {
+            margin-right: auto;
+        }
+
+    
+        /* modal-buttons-pointer patch */
+        .modal-buttons {
+            pointer-events: none;
+        }
+        .modal-buttons button {
+            pointer-events: auto;
+        }
+
+    
+        /* modal-bands patch */
+        .modal-content .band {
+            display: block;
+            margin: 0;
+            padding: 0;
+        }
+        .modal-content .band + .band {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #26292f;
+        }
+        .modal-content .band.band-common-bottom {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #26292f;
+        }
+        /* data-empty rule removed: visibility now inline */
+
+    
+        /* modal-buttons-horizontal patch */
+        .modal-buttons {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: flex-end !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+        }
+        .modal-buttons button {
+            flex: 0 0 auto !important;
+        }
+
+    
+        /* modal-buttons-visible patch */
+        .modal-content {
+            padding-bottom: 0 !important;
+        }
+        .modal-buttons {
+            position: sticky !important;
+            bottom: 0 !important;
+            margin-bottom: 0 !important;
+            padding: 12px 24px 16px 24px !important;
+            background: #232428 !important;
+            border-top: 1px solid #1a1b1e !important;
+            z-index: 3 !important;
+        }
+        .modal-content {
+            scroll-padding-bottom: 80px !important;
+        }
+
+    
+        /* no-animations patch */
+        *,
+        *::before,
+        *::after {
+            transition: none !important;
+            animation: none !important;
+        }
+        /* keep sidebar slide */
+        .sidebar {
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        .sidebar.open {
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+    
+        /* ============================================
+           surface-contrast pass 2
+           sidebar < main < top-bar < input box
+           ============================================ */
+        .app-container          { background: #26292f !important; }
+        .main-content           { background: #26292f !important; }
+        #chatMessages           { background: #26292f !important; }
+        .top-bar                { background: #36393f !important;
+                                  border-bottom: 1px solid #4a4d55 !important;
+                                  box-shadow: 0 1px 0 rgba(0,0,0,.45) !important; }
+        .sidebar                { background: #1e2124 !important; }
+        .server-header          { background: #1e2124 !important;
+                                  border-bottom-color: #4a4d55 !important; }
+        .input-container        { background: #40444b !important; }
+        .modal-content          { background: #2b2d31 !important; }
+        .modal input,
+        .modal textarea,
+        #botResponsesText,
+        #speakerScriptText      { background: #1e1f22 !important; }
+        .modal-buttons          { background: #232428 !important;
+                                  border-top: 1px solid #1a1b1e !important; }
+        .chat-item:hover,
+        .chat-item.active       { background: #2a2d33 !important; }
+        .chat-item:hover .chat-name,
+        .chat-item.active .chat-name { color: #ffffff !important; }
+        /* .chat-action-btn: keep the light-blue/grey tone for sidebar action
+           buttons, but NOT for the speaker-editor prep buttons
+           (they set their own color inline). */
+        .chat-action-btn:not(#spkLow):not(#spkPunct):not(#spkSent):not(#spkPdf):not(#spkChunk):not(#spkPlay) {
+            color: #b9c0c9 !important;
+        }
+        .persona.add-persona    { background: #2b2d31 !important; }
+
+
+        /* prep buttons: clickable affordance */
+        #spkLow,
+        #spkPunct,
+        #spkSent,
+        #spkPdf,
+        #spkChunk {
+            cursor: pointer;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+        #spkLow:hover,
+        #spkPunct:hover,
+        #spkSent:hover,
+        #spkPdf:hover,
+        #spkChunk:hover {
+            background: #3a3d44 !important;
+            color: #ffffff !important;
+        }
+        #spkLow:active,
+        #spkPunct:active,
+        #spkSent:active,
+        #spkPdf:active,
+        #spkChunk:active {
+            background: #232428 !important;
+            color: #ffffff !important;
+        }
+        #spkChunkN {
+            cursor: text;
+        }
+        #spkPlay {
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+        #spkPlay:hover { background: #4752c4 !important; }
+        #spkPlay:active { background: #3a44a0 !important; }
+
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- ===== SIDEBAR ===== -->
+        <div class="sidebar" id="sidebar">
+            <!-- Server Header -->
+            <div class="server-header">
+                <span class="server-name">👾 Discord</span>
+            </div>
+            
+            <!-- Channel Category -->
+            <div class="channel-category">TEXT CHANNELS</div>
+            
+            <!-- New Chat Button -->
+            <div class="chats-controls">
+                <button class="sidebar-new-chat" id="sidebarNewChat">+ Create Channel</button>
+            </div>
+            
+            <!-- Channel List -->
+            <div class="channels-list" id="chatsList"></div>
+            
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <button id="infoButton">ℹ</button>
+            </div>
+        </div>
+        
+        <!-- ===== MAIN CONTENT ===== -->
+        <div class="main-content" id="mainContent">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <button class="menu-toggle" id="menuToggle">☰</button>
+                
+                <div class="channel-info">
+                    <span class="channel-topic" id="channelTopic"></span>
+                </div>
+                
+                <div class="top-controls">
+                    <button id="exportButton">📋</button>
+                    <button id="clearButton">🗑️</button>
+                </div>
+            </div>
+            
+            <!-- Messages -->
+            <div id="chatMessages"></div>
+            
+            <!-- Typing Indicator -->
+            
+            
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-container">
+                    
+                    <textarea id="messageInput" placeholder="" rows="1"></textarea>
+                </div>
+                
+                <!-- Personas -->
+                <div class="personas-container" id="personasContainer"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ===== MODALS ===== -->
+    
+        <!-- Persona Modal -->
+    <div id="personaModal" class="modal">
+        <div class="modal-content">
+            <div class="band band-common">
+            <h3 id="modalTitle">Create Persona</h3>
+            <input type="text" id="personaName" placeholder="Persona name" />
+            <input type="text" id="personaSymbol" placeholder="Symbol (1-2 chars)" class="symbol-input" />
+
+            <div id="personaTypeRow" style="margin:10px 0;">
+                <label style="color:#b9c0c9; font-size:13px; display:block; margin-bottom:4px;">Type</label>
+                <select id="personaType" style="width:100%; padding:8px 10px; background:#26292f; color:#dbdee1; border:2px solid transparent; border-radius:4px; font-size:14px; font-family:inherit; outline:none;">
+                    <option value="ordinary">Ordinary</option>
+                    <option value="bot">Bot (randomized responses)</option>
+                    <option value="speaker">Speaker (linear script)</option>
+                </select>
+            </div>
+
+
+            <div class="color-controls">
+                <div class="color-preview" id="colorPreview"></div>
+                <div class="color-palette" id="colorPalette"></div>
+            </div>
+
+            <div class="band band-specific" id="bandSpecific" data-empty="1">
+            <div id="botFields" style="display:none;">
+                <label style="color:#b9c0c9; font-size:13px; display:block; margin-bottom:4px;">Responses (one per line)</label>
+                <textarea id="botResponsesText" style="width:100%; height:140px; background:#26292f; color:#dbdee1; border:2px solid transparent; border-radius:4px; padding:10px; font-family:inherit; font-size:14px; resize:vertical; outline:none;"></textarea>
+            </div>
+
+            <div id="speakerFields" style="display:none;">
+                <label style="color:#b9c0c9; font-size:13px; display:block; margin-bottom:4px;">Script (blank line = new block)</label>
+                <textarea id="speakerScriptText" style="width:100%; height:140px; background:#26292f; color:#dbdee1; border:2px solid transparent; border-radius:4px; padding:10px; font-family:inherit; font-size:14px; resize:vertical; outline:none;"></textarea>
+                <div style="display:flex; gap:4px; margin-top:8px; flex-wrap:wrap;">
+                    <button type="button" class="chat-action-btn" id="spkLow" style="background:#26292f; padding:4px 10px; color:#dbdee1; border-radius:4px;">low</button>
+                    <button type="button" class="chat-action-btn" id="spkPunct" style="background:#26292f; padding:4px 10px; color:#dbdee1; border-radius:4px;">punct</button>
+                    <button type="button" class="chat-action-btn" id="spkSent" style="background:#26292f; padding:4px 10px; color:#dbdee1; border-radius:4px;">sent</button>
+                    <button type="button" class="chat-action-btn" id="spkPdf" style="background:#26292f; padding:4px 10px; color:#dbdee1; border-radius:4px;">pdf</button>
+                    <span style="color:#8a919a;">|</span>
+                    <input type="number" id="spkChunkN" value="3" min="1" style="width:44px; padding:3px 6px; background:#26292f; color:#dbdee1; border:none; border-radius:4px; font-size:12px; text-align:center;">
+                    <button type="button" class="chat-action-btn" id="spkChunk" style="background:#26292f; padding:4px 10px; color:#dbdee1; border-radius:4px;">chunk</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+                    <button type="button" id="spkPlay" style="background:#5865f2; color:#fff; border:none; border-radius:4px; padding:6px 14px; font-weight:600; font-size:13px;">▶ Play</button>
+                    <input type="number" id="spkSpeed" value="250" min="50" max="700" step="25"
+                           style="width:64px;padding:3px 6px;background:#1e1f22;border:none;
+                                  color:#dbdee1;font-size:12px;text-align:center;font-family:inherit;">
+                    <span id="spkSpeedLabel" style="color:#b9c0c9; font-size:12px;">CPM</span>
+                </div>
+            </div>
+            </div>
+
+            </div>
+
+            <div class="modal-buttons band band-common-bottom">
+                <button class="btn-secondary" id="cancelPersona">Cancel</button>
+                <button class="btn-danger" id="deletePersona" style="display:none;">Delete</button>
+                <button id="savePersona">Save</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chat Name Modal -->
+    <div id="chatNameModal" class="modal">
+        <div class="modal-content">
+            <h3 id="chatNameModalTitle">Rename Channel</h3>
+            <input type="text" id="chatNameInput" placeholder="Channel name" maxlength="30" />
+            <div class="modal-buttons">
+                <button class="btn-secondary" id="cancelChatName">Cancel</button>
+                <button id="saveChatName">Save</button>
+            </div>
+        </div>
+    </div><!-- Info Modal -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <h3>ℹ️ Info</h3>
+            <p>• <strong>Private:</strong> All data stored in your browser (localStorage)</p>
+            <p>• <strong>Edit persona:</strong> Right-click on any avatar</p>
+            <div class="modal-buttons">
+                <button class="btn-secondary" id="closeInfoModal">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../shared/markdown.js"></script>
+    <script src="../../shared/clipboard.js"></script>
+    <script src="../../shared/store.js"></script>
+<script src="../../shared/persist.js"></script>
+    <script src="../../shared/text.js"></script>
+<script src="../../shared/speed.js"></script>
+    <script>
+        // ============================================
+        // JAVASCRIPT - Complete App Logic
+        // ============================================
+        
+        // ----- DOM Elements -----
+        const chatMessages = document.getElementById("chatMessages");
+        const messageInput = document.getElementById("messageInput");
+        const clearButton = document.getElementById("clearButton");
+        // exportButton removed
+        const personasContainer = document.getElementById("personasContainer");
+        const personaModal = document.getElementById("personaModal");
+        const personaName = document.getElementById("personaName");
+        const personaSymbol = document.getElementById("personaSymbol");
+        const colorPalette = document.getElementById("colorPalette");
+        const colorPreview = document.getElementById("colorPreview");
+        const savePersona = document.getElementById("savePersona");
+        const cancelPersona = document.getElementById("cancelPersona");
+        const deletePersona = document.getElementById("deletePersona");
+        const modalTitle = document.getElementById("modalTitle");
+        const chatsList = document.getElementById("chatsList");
+        const sidebarNewChat = document.getElementById("sidebarNewChat");
+        // const newChannelButton = document.getElementById("newChannelButton"); // Removed from HTML
+        const chatNameModal = document.getElementById("chatNameModal");
+        const chatNameInput = document.getElementById("chatNameInput");
+        const saveChatName = document.getElementById("saveChatName");
+        const cancelChatName = document.getElementById("cancelChatName");
+        const chatNameModalTitle = document.getElementById("chatNameModalTitle");
+        const currentChatName = document.getElementById("currentChatName");
+        const menuToggle = document.getElementById("menuToggle");
+        const sidebar = document.getElementById("sidebar");
+        const infoButton = document.getElementById("infoButton");
+        const infoModal = document.getElementById("infoModal");
+        const closeInfoModal = document.getElementById("closeInfoModal");
+        // Typing indicator elements removed
+        const channelTopic = document.getElementById("channelTopic");
+
+        // ----- File mirror helper -----
+        // One blob per channel: { messages, personas, activePersonaId }.
+        function pSaveChannel(chatId) {
+            if (!chatId) return;
+            var messages = [];
+            try { messages = JSON.parse(localStorage.getItem('mirrorChat') || '[]'); } catch (e) {}
+            var blob = {
+                messages: messages,
+                personas: personas,
+                activePersonaId: activePersonaId,
+            };
+            // pSave handles local (disk) vs Pages (localStorage).
+            pSave('discord', 'mirrorChatFull_' + chatId, 'chats/' + chatId + '.json', blob);
+        }
+
+        // ----- App State -----
+        let personas = [];
+        let activePersonaId = null;
+        let editingPersonaId = null;
+        let selectedColor = "#5865f2";
+        let currentChatId = null;
+        let editingChatId = null;
+        let deletedPersonas = {};
+        // typingTimeout removed
+        let messageIdCounter = 0;
+        
+        
+        // ----- Auto Text Color -----
+            
+        
+        // Bot responses
+        const botResponses = [
+            "ok","yes","idk","what","stop","real","lol","fuck","shit","wtf","mhm","fine",
+            "ок","да","нз","что","хватит","реально","лол","блядь","сука","чзх","пздц","мгм","ладно"
+        ];
+        
+        // ----- Bot Functions -----
+        function sendBotMessage(personaId) {
+    personaId = personaId || "bot";
+    const persona = personas.find(p => p.id === personaId);
+    const list = (persona && persona.responses && persona.responses.length)
+        ? persona.responses
+        : botResponses;
+    const text = list[Math.floor(Math.random() * list.length)];
+
+    const messageData = {
+        id: "msg_" + (messageIdCounter++),
+        personaId: personaId,
+        text: text,
+        timestamp: Date.now(),
+    };
+
+    const saved = localStorage.getItem("mirrorChat");
+    const messages = saved ? JSON.parse(saved) : [];
+    messages.push(messageData);
+    localStorage.setItem("mirrorChat", JSON.stringify(messages));
+
+    if (currentChatId) {
+        localStorage.setItem(
+            `mirrorChat_${currentChatId}`,
+            JSON.stringify(messages)
+        );
+        pSaveChannel(currentChatId);
+    }
+
+    renderChat();
+}
+
+    
+                // ----- Initialize -----
+        function initializeChats() {
+            if (!window.__dsUserLoaded) {
+                window.__dsUserLoaded = true;
+                dsLoadUser().then(function () { initializeChats(); });
+                return;
+            }
+            // Disk-first: pull feed.json, then read chats from it.
+            var __host = location.hostname;
+            var __isLocal = (__host === 'localhost' || __host === '127.0.0.1'
+                          || __host === '' || __host === '0.0.0.0');
+            if (__isLocal && !window.__dsInitLoaded) {
+                window.__dsInitLoaded = true;
+                fetch('/data/discord/feed.json', { cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (fileChats) {
+                        if (Array.isArray(fileChats) && fileChats.length) {
+                            try { localStorage.setItem('mirrorChats', JSON.stringify(fileChats)); } catch (e) {}
+                        }
+                        initializeChats();
+                    })
+                    .catch(function () { initializeChats(); });
+                return;
+            }
+            let chats = localStorage.getItem("mirrorChats");
+            if (!chats) {
+                const firstChat = {
+                    id: "chat_" + Date.now(),
+                    name: "general",
+                    createdAt: new Date().toISOString(),
+                };
+                chats = [firstChat];
+                localStorage.setItem("mirrorChats", JSON.stringify(chats));
+                currentChatId = firstChat.id;
+                localStorage.setItem("mirrorChatCurrent", currentChatId);
+            } else {
+                chats = JSON.parse(chats);
+                const savedCurrent = localStorage.getItem("mirrorChatCurrent");
+                currentChatId = savedCurrent || chats[0].id;
+            }
+            
+            const savedDeleted = localStorage.getItem("mirrorChatDeletedPersonas");
+            if (savedDeleted) {
+                deletedPersonas = JSON.parse(savedDeleted);
+            }
+            
+            renderChatsList();
+            loadCurrentChat();
+        }
+        
+    
+// ---- /user ----
+function dsApplyUserToPersonas(list) {
+    if (!Array.isArray(list)) return;
+    var n = window.__userName;
+    var e = window.__userEmoji;
+    if (!n && !e) return;
+    for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === 'persona1') {
+            if (n) list[i].name = n;
+            list[i].symbol = e || ((n || 'Y')[0] || 'Y').toUpperCase();
+            break;
+        }
+    }
+}
+function dsLoadUser() {
+    return fetch('/user', {cache:'no-store'})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (u) {
+            if (u && typeof u.name === 'string' && u.name.trim()) {
+                window.__userName = u.name.trim();
+            }
+            if (u && typeof u.emoji === 'string' && u.emoji.trim()) {
+                window.__userEmoji = u.emoji.trim();
+            }
+        })
+        .catch(function () {});
+}
+
+    // ----- Chat List -----
+        function renderChatsList() {
+            const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+            pSave('discord', 'mirrorChats', 'feed.json', chats);
+            chatsList.innerHTML = "";
+            
+            chats.forEach((chat) => {
+                const chatItem = document.createElement("div");
+                chatItem.className = `chat-item ${chat.id === currentChatId ? "active" : ""}`;
+                
+                const chatName = document.createElement("span");
+                chatName.className = "chat-name";
+                chatName.textContent = chat.name;
+                
+                const actions = document.createElement("div");
+                actions.className = "chat-item-actions";
+                
+                const renameBtn = document.createElement("button");
+                renameBtn.className = "chat-action-btn";
+                renameBtn.innerHTML = "✎";
+                renameBtn.title = "Rename";
+                renameBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    renameChat(chat.id);
+                };
+                
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "chat-action-btn delete";
+                deleteBtn.innerHTML = "×";
+                deleteBtn.title = "Delete";
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteChat(chat.id);
+                };
+                
+                actions.appendChild(renameBtn);
+                if (chats.length > 1) {
+                    actions.appendChild(deleteBtn);
+                }
+                
+                chatItem.appendChild(chatName);
+                chatItem.appendChild(actions);
+                
+                chatItem.onclick = () => {
+                    switchToChat(chat.id);
+                    closeSidebar();
+                };
+                
+                chatsList.appendChild(chatItem);
+            });
+        }
+        
+        // ----- Chat Management -----
+        function switchToChat(chatId) {
+            // bump updatedAt so books.py can pick the most recent chat
+            try {
+                var __chats = JSON.parse(localStorage.getItem('mirrorChats') || '[]');
+                for (var __i = 0; __i < __chats.length; __i++) {
+                    if (__chats[__i].id === chatId) { __chats[__i].updatedAt = Date.now(); break; }
+                }
+                localStorage.setItem('mirrorChats', JSON.stringify(__chats));
+                pSave('discord', 'mirrorChats', 'feed.json', __chats);
+            } catch (e) {}
+
+            saveCurrentChat();
+            currentChatId = chatId;
+            localStorage.setItem("mirrorChatCurrent", chatId);
+            
+            const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+            const currentChat = chats.find((chat) => chat.id === chatId);
+            if (currentChat) {
+                if (currentChatName && currentChat) currentChatName.textContent = currentChat.name;
+                updateChannelTopic();
+            }
+            
+            loadCurrentChat();
+            renderChatsList();
+        }
+        
+        function createNewChannel() {
+            closeSidebar();
+            const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+            const newChat = {
+                id: "chat_" + Date.now(),
+                name: `Channel ${chats.length + 1}`,
+                slug: null,
+                createdAt: new Date().toISOString(),
+            };
+            
+            chats.unshift(newChat);
+            localStorage.setItem("mirrorChats", JSON.stringify(chats));
+            
+            switchToChat(newChat.id);
+            renameChat(newChat.id);
+        }
+        
+        function renameChat(chatId) {
+            const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+            const chat = chats.find((c) => c.id === chatId);
+            if (!chat) return;
+            
+            editingChatId = chatId;
+            chatNameInput.value = chat.name;
+            chatNameModalTitle.textContent = "Rename Channel";
+            chatNameModal.style.display = "flex";
+            chatNameInput.focus();
+        }
+        
+        function deleteChat(chatId) {
+            const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+            if (chats.length <= 1) {
+                alert("You must have at least one channel.");
+                return;
+            }
+            
+            if (confirm("Delete this channel? This cannot be undone.")) {
+                const filteredChats = chats.filter((chat) => chat.id !== chatId);
+                localStorage.setItem("mirrorChats", JSON.stringify(filteredChats));
+                
+                localStorage.removeItem(`mirrorChat_${chatId}`);
+                localStorage.removeItem(`mirrorChatPersonas_${chatId}`);
+                localStorage.removeItem(`mirrorChatActivePersona_${chatId}`);
+                pDelete('discord', 'mirrorChatFull_' + chatId, 'chats/' + chatId + '.json');
+                
+                if (currentChatId === chatId) {
+                    switchToChat(filteredChats[0].id);
+                } else {
+                    renderChatsList();
+                }
+            }
+        }
+        
+        // ----- Save/Load Chat -----
+        function saveCurrentChat() {
+            if (!currentChatId) return;
+            
+            localStorage.setItem(
+                `mirrorChatPersonas_${currentChatId}`,
+                JSON.stringify(personas)
+            );
+            localStorage.setItem(
+                `mirrorChatActivePersona_${currentChatId}`,
+                activePersonaId
+            );
+            
+            const saved = localStorage.getItem("mirrorChat");
+            if (saved) {
+                localStorage.setItem(`mirrorChat_${currentChatId}`, saved);
+            }
+        }
+        
+        function loadCurrentChat(skipDisk) {
+    if (!currentChatId) return;
+
+    // Disk-first: one-shot fetch of the chat blob. If anything came back,
+    // write it into localStorage and re-enter without skipDisk.
+    var __host = location.hostname;
+    var __isLocal = (__host === 'localhost' || __host === '127.0.0.1'
+                  || __host === '' || __host === '0.0.0.0');
+    if (__isLocal && !skipDisk) {
+        fetch('/data/discord/chats/' + encodeURIComponent(currentChatId) + '.json',
+              { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (blob) {
+                if (blob) {
+                    try {
+                        if (Array.isArray(blob.personas)) {
+                            localStorage.setItem('mirrorChatPersonas_' + currentChatId, JSON.stringify(blob.personas));
+                        }
+                        if (Array.isArray(blob.messages)) {
+                            localStorage.setItem('mirrorChat_' + currentChatId, JSON.stringify(blob.messages));
+                            localStorage.setItem('mirrorChat', JSON.stringify(blob.messages));
+                        }
+                        if (blob.activePersonaId) {
+                            localStorage.setItem('mirrorChatActivePersona_' + currentChatId, blob.activePersonaId);
+                        }
+                    } catch (e) {}
+                }
+                loadCurrentChat(true);
+            })
+            .catch(function () { loadCurrentChat(true); });
+        return;
+    }
+
+    const savedPersonas = localStorage.getItem(
+        `mirrorChatPersonas_${currentChatId}`
+    );
+    if (savedPersonas) {
+        personas = JSON.parse(savedPersonas);
+        migratePersonas(personas);
+        dsApplyUserToPersonas(personas);
+    } else {
+        var __un = window.__userName || "You";
+        var __ue = window.__userEmoji || (__un[0] || "Y").toUpperCase();
+        personas = [
+            { id: "bot", name: "Bot", color: "#ff6b6b", symbol: "🤖", type: "bot", responses: botResponses.slice() },
+            { id: "persona1", name: __un, color: "#5865f2", symbol: __ue, type: "ordinary" },
+            { id: "persona2", name: "Other", color: "#23a55a", symbol: "O", type: "ordinary" },
+        ];
+        savePersonas();
+    }
+
+    // Ensure a bot exists at index 0
+    const botIndex = personas.findIndex(p => p.type === "bot" || p.id === "bot");
+    if (botIndex === -1) {
+        personas.unshift({ id: "bot", name: "Bot", color: "#ff6b6b", symbol: "🤖", type: "bot", responses: botResponses.slice() });
+    } else if (botIndex !== 0) {
+        const bot = personas.splice(botIndex, 1)[0];
+        if (!bot.type) bot.type = "bot";
+        if (!bot.responses) bot.responses = botResponses.slice();
+        personas.unshift(bot);
+    } else {
+        if (!personas[0].type) personas[0].type = "bot";
+        if (!personas[0].responses) personas[0].responses = botResponses.slice();
+    }
+
+    const savedActive = localStorage.getItem(
+        `mirrorChatActivePersona_${currentChatId}`
+    );
+    activePersonaId = savedActive || personas[0].id;
+
+    // Default to "You" if the saved active persona is missing, is a bot,
+    // or is a speaker (those aren't "you").
+    (function ensureYouIsActive() {
+        const saved = personas.find(p => p.id === activePersonaId);
+        const savedIsValid = saved && saved.type !== "bot" && saved.type !== "speaker";
+        if (savedIsValid) return;
+        const you = personas.find(p => p.name === "You")
+                 || personas.find(p => p.id === "persona1")
+                 || personas.find(p => p.type === "ordinary" || !p.type);
+        if (you) activePersonaId = you.id;
+    })();
+
+    const savedMessages = localStorage.getItem(
+        `mirrorChat_${currentChatId}`
+    );
+    if (savedMessages) {
+        localStorage.setItem("mirrorChat", savedMessages);
+    } else {
+        localStorage.removeItem("mirrorChat");
+        pLoad('discord', 'mirrorChatFull_' + currentChatId, 'chats/' + currentChatId + '.json')
+            .then(function (blob) {
+                try {
+                    var __msgs = (blob && blob.messages) ? blob.messages : [];
+                    var __msgsStr = JSON.stringify(__msgs);
+                    // Always write both keys, even empty, so the recursive
+                    // call takes the fast branch and doesn't loop forever.
+                    localStorage.setItem('mirrorChat_' + currentChatId, __msgsStr);
+                    localStorage.setItem('mirrorChat', __msgsStr);
+                    if (blob && blob.personas) localStorage.setItem('mirrorChatPersonas_' + currentChatId, JSON.stringify(blob.personas));
+                    if (blob && blob.activePersonaId) localStorage.setItem('mirrorChatActivePersona_' + currentChatId, blob.activePersonaId);
+                } catch (e) {}
+                loadCurrentChat();
+            });
+    }
+
+    updateChannelTopic();
+    renderPersonas();
+    renderChat();
+}
+
+        
+        function savePersonas() {
+            if (currentChatId) {
+                localStorage.setItem(
+                    `mirrorChatPersonas_${currentChatId}`,
+                    JSON.stringify(personas)
+                );
+                pSaveChannel(currentChatId);
+            }
+        }
+        
+        // ----- Persona Management -----
+        function setActivePersona(personaId) {
+            activePersonaId = personaId;
+            if (currentChatId) {
+                localStorage.setItem(
+                    `mirrorChatActivePersona_${currentChatId}`,
+                    personaId
+                );
+                pSaveChannel(currentChatId);
+            }
+            
+            document.querySelectorAll(".persona").forEach((el) => {
+                el.classList.remove("active");
+            });
+            
+            const activeEl = document.querySelector(`.persona[data-id="${personaId}"]`);
+            if (activeEl) {
+                activeEl.classList.add("active");
+            }
+            
+            renderChat();
+            messageInput.focus();
+        }
+        
+        function createNewPersona() {
+    editingPersonaId = null;
+    modalTitle.textContent = "Create Persona";
+    deletePersona.style.display = "none";
+    personaName.value = "";
+    personaSymbol.value = "";
+    document.getElementById("personaType").value = "ordinary";
+    document.getElementById("personaType").disabled = false;
+    document.getElementById("botResponsesText").value = "";
+    document.getElementById("speakerScriptText").value = "";
+    var __brc = document.getElementById("botResponseCount");
+    if (__brc) __brc.textContent = "0";
+    var __sbc = document.getElementById("speakerBlockCount");
+    if (__sbc) __sbc.textContent = "0";
+    var __posEl2 = document.getElementById("spkPos");
+    if (__posEl2) __posEl2.textContent = "0";
+    var __totEl2 = document.getElementById("spkTotal");
+    if (__totEl2) __totEl2.textContent = "0";
+    document.getElementById("spkPlay").textContent = "▶ Play";
+    document.getElementById("spkSpeed").value = "250";
+    if (window.__spkSpeedWidget) window.__spkSpeedWidget.refresh();
+    selectedColor = "#5865f2";
+    updateColorPreview();
+    updatePersonaTypeVisibility();
+    personaModal.style.display = "flex";
+    personaName.focus();
+}
+
+        
+        function editPersona(personaId) {
+    const persona = personas.find((p) => p.id === personaId);
+    if (!persona) return;
+
+    editingPersonaId = personaId;
+    modalTitle.textContent = "Edit Persona";
+    deletePersona.style.display = personas.length > 1 ? "block" : "none";
+    personaName.value = persona.name;
+    personaSymbol.value = persona.symbol;
+    selectedColor = persona.color;
+
+    const type = persona.type || "ordinary";
+    document.getElementById("personaType").value = type;
+    document.getElementById("personaType").disabled = true; // type locked after creation
+
+    const botText = document.getElementById("botResponsesText");
+    const spkText = document.getElementById("speakerScriptText");
+    if (type === "bot") {
+        botText.value = (persona.responses || []).join("\n");
+        var __brcEdit = document.getElementById("botResponseCount");
+        if (__brcEdit) __brcEdit.textContent = (persona.responses || []).length;
+    } else if (type === "speaker") {
+        spkText.value = persona.script || "";
+        updateSpeakerBlockCount();
+        const total = splitByBlankLines(persona.script || "").length;
+        if ((persona.scriptPos || 0) >= total) persona.scriptPos = 0;
+        var __posEl = document.getElementById("spkPos");
+        if (__posEl) __posEl.textContent = persona.scriptPos || 0;
+        var __totEl = document.getElementById("spkTotal");
+        if (__totEl) __totEl.textContent = total;
+        document.getElementById("spkPlay").textContent = speakerTimers[personaId] ? "⏹ Stop" : "▶ Play";
+        if (window.__spkSpeedWidget) window.__spkSpeedWidget.refresh();
+    }
+
+    updateColorPreview();
+    updatePersonaTypeVisibility();
+    personaModal.style.display = "flex";
+    personaName.focus();
+}
+
+        
+        function savePersonaHandler() {
+    let name = personaName.value.trim();
+    if (!name) name = "Persona";
+
+    let symbol = personaSymbol.value.trim();
+    if (!symbol) symbol = name.charAt(0).toUpperCase() || "?";
+
+    const typeEl = document.getElementById("personaType");
+    const type = typeEl.value;
+
+    let newPersonaId = editingPersonaId;
+
+    if (editingPersonaId) {
+        const idx = personas.findIndex((p) => p.id === editingPersonaId);
+        if (idx !== -1) {
+            personas[idx].name = name;
+            personas[idx].symbol = symbol;
+            personas[idx].color = selectedColor;
+            if (personas[idx].type === "bot") {
+                const lines = document.getElementById("botResponsesText").value
+                    .split("\n").map(s => s.trim()).filter(s => s !== "");
+                personas[idx].responses = lines.length ? lines : botResponses.slice();
+            } else if (personas[idx].type === "speaker") {
+                // commit script + speed on Save
+                personas[idx].script = document.getElementById("speakerScriptText").value;
+                personas[idx].speed = parseInt(document.getElementById("spkSpeed").value, 10) || 250;
+                if (typeof personas[idx].scriptPos !== "number") personas[idx].scriptPos = 0;
+            }
+        }
+    } else {
+        newPersonaId = "persona" + Date.now();
+        const p = {
+            id: newPersonaId,
+            name: name,
+            symbol: symbol,
+            color: selectedColor,
+            type: type,
+        };
+        if (type === "bot") {
+            const lines = document.getElementById("botResponsesText").value
+                .split("\n").map(s => s.trim()).filter(s => s !== "");
+            p.responses = lines.length ? lines : botResponses.slice();
+        } else if (type === "speaker") {
+            p.script = document.getElementById("speakerScriptText").value;
+            p.scriptPos = 0;
+            p.speed = parseInt(document.getElementById("spkSpeed").value) || 250;
+        }
+        personas.push(p);
+        if (type === "ordinary") setActivePersona(newPersonaId);
+    }
+
+    savePersonas();
+    renderPersonas();
+    renderChat();
+    personaModal.style.display = "none";
+    updateChannelTopic();
+}
+
+        
+        function deletePersonaHandler() {
+    if (personas.length <= 1) return;
+    const target = personas.find(p => p.id === editingPersonaId);
+    if (!target) return;
+
+    const idx = personas.findIndex((p) => p.id === editingPersonaId);
+    if (idx !== -1) {
+        const deleted = personas[idx];
+        deletedPersonas[editingPersonaId] = {
+            id: deleted.id,
+            name: deleted.name,
+            color: deleted.color,
+            symbol: deleted.symbol,
+        };
+        localStorage.setItem(
+            "mirrorChatDeletedPersonas",
+            JSON.stringify(deletedPersonas)
+        );
+        personas.splice(idx, 1);
+        savePersonas();
+        renderPersonas();
+        if (activePersonaId === editingPersonaId) {
+            setActivePersona(personas[0].id);
+        }
+        renderChat();
+        updateChannelTopic();
+    }
+    personaModal.style.display = "none";
+}
+
+        
+        // ----- Render Personas -----
+        function renderPersonas() {
+    personasContainer.innerHTML = "";
+
+    personas.forEach((persona) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "persona-wrapper";
+
+        const avatar = document.createElement("div");
+        avatar.className = `persona ${persona.id === activePersonaId ? "active" : ""}`;
+        avatar.style.background = persona.color;
+        avatar.textContent = persona.symbol;
+        avatar.style.color = textColorForBg(persona.color);
+        avatar.dataset.id = persona.id;
+        avatar.title = `${persona.name} (${persona.symbol}) - Click to select, Right-click to edit`;
+
+        const status = document.createElement("div");
+        status.className = `status-ring`;
+        avatar.appendChild(status);
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "persona-name";
+        nameEl.textContent = persona.name;
+        nameEl.title = persona.name;
+
+        avatar.addEventListener("click", () => {
+            if (persona.type === "bot") {
+                sendBotMessage(persona.id);
+            } else if (persona.type === "speaker") {
+                sendSpeakerMessage(persona.id);
+            } else {
+                setActivePersona(persona.id);
+            }
+        });
+
+        avatar.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            editPersona(persona.id);
+        });
+
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(nameEl);
+        personasContainer.appendChild(wrapper);
+    });
+
+    const addWrapper = document.createElement("div");
+    addWrapper.className = "persona-wrapper";
+
+    const addAvatar = document.createElement("div");
+    addAvatar.className = "persona add-persona";
+    addAvatar.textContent = "+";
+    addAvatar.title = "Add new persona";
+    addAvatar.addEventListener("click", createNewPersona);
+
+    const addName = document.createElement("div");
+    addName.className = "persona-name";
+    addName.textContent = "Add";
+    addName.style.color = "#666";
+
+    addWrapper.appendChild(addAvatar);
+    addWrapper.appendChild(addName);
+    personasContainer.appendChild(addWrapper);
+}
+
+        
+        // ----- Render Messages -----
+        function renderChat() {
+            const saved = localStorage.getItem("mirrorChat");
+            chatMessages.innerHTML = "";
+            
+            if (!saved) return;
+            
+            const messages = JSON.parse(saved);
+            let lastPersonaId = null;
+            let lastTimestamp = null;
+            let messageGroup = null;
+            
+            messages.forEach((msgData, index) => {
+                let persona = personas.find((p) => p.id === msgData.personaId);
+                let isDeleted = false;
+                
+                if (!persona) {
+                    persona = deletedPersonas[msgData.personaId];
+                    isDeleted = true;
+                }
+                if (!persona) return;
+                
+                const isSent = msgData.personaId === activePersonaId;
+                const msgTimestamp = msgData.timestamp || Date.now();
+                const msgDate = new Date(msgTimestamp);
+                const timeStr = msgDate.toLocaleTimeString('en-US', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                });
+                
+                // Check if we need a new group
+                const isNewGroup = (msgData.personaId !== lastPersonaId) || 
+                                  (lastTimestamp && (msgTimestamp - lastTimestamp) > 300000);
+                
+                if (isNewGroup) {
+                    messageGroup = document.createElement("div");
+                    messageGroup.className = "message-group";
+                    
+                                        // Header with username and timestamp
+                    const header = document.createElement("div");
+                    header.className = "message-header";
+                    
+                    const username = document.createElement("span");
+                    username.className = "message-username";
+                    username.style.textAlign = "left";
+                    username.textContent = isDeleted ? `${persona.name} [deleted]` : persona.name;
+                    username.style.color = persona.color;
+                    username.style.opacity = isDeleted ? "0.6" : "1";
+                    
+                    header.appendChild(username);
+                    messageGroup.appendChild(header);
+                    
+                    chatMessages.appendChild(messageGroup);
+                }
+                
+                // Message container
+                const messageContainer = document.createElement("div");
+                messageContainer.className = `message-container received${isSent ? " is-self" : ""}`;
+                messageContainer.dataset.messageId = msgData.id || `msg_${index}`;
+                
+                // Avatar: only on the first message of the group;
+                // empty spacer on subsequent messages so text stays aligned.
+                const avatarWrapper = document.createElement("div");
+                avatarWrapper.className = "avatar-wrapper";
+
+                if (isNewGroup) {
+                    const avatar = document.createElement("div");
+                    avatar.className = "message-avatar";
+                    avatar.style.background = persona.color;
+                    avatar.textContent = persona.symbol;
+                    avatar.style.color = textColorForBg(persona.color);
+                    avatar.style.opacity = isDeleted ? "0.6" : "1";
+
+                    // Status dot
+                    const statusDot = document.createElement("div");
+                    statusDot.className = `status-dot`;
+                    avatar.appendChild(statusDot);
+
+                    avatarWrapper.appendChild(avatar);
+                }
+                // else: leave wrapper empty — same width, no avatar.
+
+                messageContainer.appendChild(avatarWrapper);
+                
+                // Message bubble
+                const bubble = document.createElement("div");
+                bubble.className = "message-bubble";
+                bubble.innerHTML = __md(msgData.text || "");
+                bubble.style.opacity = isDeleted ? "0.7" : "1";
+                messageContainer.appendChild(bubble);
+                
+                
+                
+                                messageGroup.appendChild(messageContainer);
+                
+                lastPersonaId = msgData.personaId;
+                lastTimestamp = msgTimestamp;
+            });
+            
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+                // ----- Send Message -----
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            
+            const messageData = {
+                id: "msg_" + (messageIdCounter++),
+                personaId: activePersonaId,
+                text: text,
+                timestamp: Date.now(),
+            };
+            
+            const saved = localStorage.getItem("mirrorChat");
+            const messages = saved ? JSON.parse(saved) : [];
+            messages.push(messageData);
+            localStorage.setItem("mirrorChat", JSON.stringify(messages));
+            
+            if (currentChatId) {
+                localStorage.setItem(
+                    `mirrorChat_${currentChatId}`,
+                    JSON.stringify(messages)
+                );
+                pSaveChannel(currentChatId);
+            }
+            
+            messageInput.value = "";
+            renderChat();
+        }
+        
+        // ----- /go navigation -----
+        var __goLast = null;
+        var __goFlashTimers = {};
+
+        function __goFeedback(msg) {
+            messageInput.placeholder = msg;
+            try { messageInput.focus(); } catch (e) {}
+        }
+
+        function __goPersonaByName(name) {
+            if (!name) return null;
+            var needle = name.toLowerCase();
+            var list = personas || [];
+            // exact
+            for (var i = 0; i < list.length; i++) {
+                if ((list[i].name || '').toLowerCase() === needle) return list[i];
+            }
+            // prefix
+            for (var j = 0; j < list.length; j++) {
+                if ((list[j].name || '').toLowerCase().indexOf(needle) === 0) return list[j];
+            }
+            // substring
+            for (var k = 0; k < list.length; k++) {
+                if ((list[k].name || '').toLowerCase().indexOf(needle) !== -1) return list[k];
+            }
+            return null;
+        }
+
+        function __goScroll(msgId) {
+            var el = chatMessages.querySelector('.message-container[data-message-id="' + msgId + '"]');
+            if (!el) return;
+            try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+            // brief flash
+            var prev = el.style.background;
+            el.style.background = 'rgba(88,101,242,0.25)';
+            if (__goFlashTimers[msgId]) clearTimeout(__goFlashTimers[msgId]);
+            __goFlashTimers[msgId] = setTimeout(function () {
+                el.style.background = prev || '';
+                delete __goFlashTimers[msgId];
+            }, 900);
+        }
+
+        function __goHandler(raw) {
+            // raw is the whole line, starting with "/go"
+            var rest = raw.replace(/^\/go\b/, '').trim();
+            if (rest.length >= 2 &&
+                ((rest[0] === '"' && rest[rest.length-1] === '"') ||
+                 (rest[0] === "'" && rest[rest.length-1] === "'"))) {
+                rest = rest.slice(1, -1);
+            }
+            if (!rest) {
+                if (!__goLast) { __goFeedback('no last search'); return; }
+                rest = __goLast;
+            }
+
+            // Split: "<persona> <text>" or "<text>"
+            var personaName = null;
+            var needle = rest;
+            var sp = rest.indexOf(' ');
+            if (sp > 0) {
+                var maybePersona = rest.slice(0, sp);
+                var p = __goPersonaByName(maybePersona);
+                if (p) {
+                    personaName = p.name;
+                    needle = rest.slice(sp + 1).trim();
+                }
+            }
+
+            if (!needle) { __goFeedback('nothing to search'); return; }
+
+            var saved = localStorage.getItem('mirrorChat');
+            var messages = saved ? JSON.parse(saved) : [];
+            var needleLc = needle.toLowerCase();
+            var target = null;
+            var targetIndex = -1;
+            var total = 0;
+
+            for (var i = 0; i < messages.length; i++) {
+                var m = messages[i];
+                var text = (m.text || '').toLowerCase();
+                if (text.indexOf(needleLc) === -1) continue;
+                if (personaName) {
+                    var person = personas.find(function (x) { return x.id === m.personaId; });
+                    if (!person || person.name !== personaName) continue;
+                }
+                total++;
+                if (!target) { target = m; targetIndex = i; }
+            }
+
+            if (!target) {
+                __goFeedback('no match: ' + needle);
+                return;
+            }
+
+            __goLast = rest;
+            __goScroll(target.id);
+            __goFeedback('at ' + (personaName ? (personaName + ' ') : '') +
+                         '"' + needle + '" (' + (targetIndex + 1) + '/' + messages.length + ')' +
+                         (total > 1 ? '  +' + (total - 1) + ' more' : ''));
+        }
+
+        // ----- Clear Chat -----
+        function clearChat() {
+            if (confirm("Clear all messages? This cannot be undone.")) {
+                localStorage.removeItem("mirrorChat");
+                if (currentChatId) {
+                    localStorage.removeItem(`mirrorChat_${currentChatId}`);
+                }
+                
+                renderChat();
+            }
+        }
+        
+        // ----- Export Chat (copy to clipboard) -----
+        function exportChat() {
+            const saved = localStorage.getItem("mirrorChat");
+            if (!saved) return;
+            
+            const messages = JSON.parse(saved);
+            let exportText = "";
+            
+            messages.forEach((msgData) => {
+                const persona = personas.find((p) => p.id === msgData.personaId)
+                              || deletedPersonas[msgData.personaId];
+                const name = persona ? persona.name : "Unknown";
+                exportText += `${name}:\n${msgData.text}\n\n`;
+            });
+            
+            writeClipboard(exportText, function (status) {
+                if (status === 'ok') alert("Chat copied to clipboard.");
+                else prompt("Copy the chat manually:", exportText);
+            });
+        }
+        
+        // ----- Color Picker -----
+        function initializeColorPalette() {
+            colorPalette.addEventListener("click", (e) => {
+                const rect = colorPalette.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const width = rect.width;
+                const height = rect.height;
+                
+                const hue = (x / width) * 360;
+                let saturation, lightness;
+                if (y < height / 2) {
+                    saturation = (y / (height / 2)) * 100;
+                    lightness = 50 + 50 * (1 - y / (height / 2));
+                } else {
+                    saturation = 100 - ((y - height / 2) / (height / 2)) * 100;
+                    lightness = 50 - 50 * ((y - height / 2) / (height / 2));
+                }
+                
+                saturation = Math.max(0, Math.min(100, saturation));
+                lightness = Math.max(0, Math.min(100, lightness));
+                
+                selectedColor = hslToHex(hue, saturation, lightness);
+                updateColorPreview();
+            });
+        }
+        
+        function hslToHex(h, s, l) {
+            h /= 360;
+            s /= 100;
+            l /= 100;
+            
+            let r, g, b;
+            if (s === 0) {
+                r = g = b = l;
+            } else {
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1/3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1/3);
+            }
+            
+            const toHex = (x) => {
+                const hex = Math.round(x * 255).toString(16);
+                return hex.length === 1 ? "0" + hex : hex;
+            };
+            return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+        
+        function updateColorPreview() {
+            colorPreview.style.background = selectedColor;
+        }
+        
+        // ----- Sidebar -----
+        function toggleSidebar() {
+            sidebar.classList.toggle("open");
+        }
+        
+        function closeSidebar() {
+            sidebar.classList.remove("open");
+        }
+
+        function updateChannelTopic() {
+            const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+            const chat = chats.find(c => c.id === currentChatId);
+            const name = chat ? chat.name : "";
+            channelTopic.textContent = "# " + name + " \u00b7 " + personas.length + " members";
+        }
+
+        
+        // ----- Event Listeners -----
+        
+        messageInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                var raw = messageInput.value.trim();
+                if (raw.indexOf('/go') === 0 && (raw.length === 3 || /\s/.test(raw.charAt(3)))) {
+                    messageInput.value = '';
+                    __goHandler(raw);
+                    return;
+                }
+                sendMessage();
+            }
+        });
+        
+        messageInput.addEventListener("input", () => {
+            // Typing indicator removed
+        });
+        
+        clearButton.addEventListener("click", clearChat);
+        document.getElementById("exportButton").addEventListener("click", exportChat);
+        savePersona.addEventListener("click", savePersonaHandler);
+        cancelPersona.addEventListener("click", () => {
+            personaModal.style.display = "none";
+        });
+        deletePersona.addEventListener("click", deletePersonaHandler);
+        sidebarNewChat.addEventListener("click", createNewChannel);
+        // newChannelButton.addEventListener("click", createNewChannel); // Button removed from HTML
+        menuToggle.addEventListener("click", toggleSidebar);
+        
+        // Chat name modal
+        saveChatName.addEventListener("click", () => {
+            const newName = chatNameInput.value.trim();
+            if (newName && editingChatId) {
+                const chats = JSON.parse(localStorage.getItem("mirrorChats") || "[]");
+                const chatIndex = chats.findIndex((chat) => chat.id === editingChatId);
+                if (chatIndex !== -1) {
+                    chats[chatIndex].name = newName;
+                    localStorage.setItem("mirrorChats", JSON.stringify(chats));
+                    renderChatsList();
+                    if (currentChatName) currentChatName.textContent = newName;
+                }
+            }
+            chatNameModal.style.display = "none";
+        });
+        
+        cancelChatName.addEventListener("click", () => {
+            chatNameModal.style.display = "none";
+        });
+        
+        chatNameInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                saveChatName.click();
+            }
+        });
+        
+        // Close modals on outside click
+        [personaModal, chatNameModal, infoModal].forEach(modal => {
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) {
+                    modal.style.display = "none";
+                }
+            });
+        });
+        
+        // Info modal
+        infoButton.addEventListener("click", () => {
+            infoModal.style.display = "flex";
+        });
+        
+        closeInfoModal.addEventListener("click", () => {
+            infoModal.style.display = "none";
+        });
+
+    
+    
+    
+        
+        // Close sidebar on outside click (mobile)
+        document.addEventListener("click", (e) => {
+            const isClickOnModal = e.target.closest('.modal') !== null;
+            if (
+                !sidebar.contains(e.target) &&
+                !menuToggle.contains(e.target) &&
+                !isClickOnModal &&
+                window.innerWidth <= 768
+            ) {
+                closeSidebar();
+            }
+        });
+        
+        // Persona name auto-symbol
+        
+        // Enter key saves persona
+                personaName.addEventListener("input", (e) => {
+            const name = e.target.value;
+            const symbolField = personaSymbol.value.trim();
+            const isEmoji = /\p{Emoji}/u.test(symbolField);
+            const isSpecialSymbol = /[^a-zA-Z0-9\s]/.test(symbolField);
+            
+            if (
+                (!symbolField || symbolField === personaName.dataset.lastFirstChar) &&
+                !isEmoji && !isSpecialSymbol
+            ) {
+                if (name.length > 0) {
+                    const newFirstChar = name.charAt(0).toUpperCase();
+                    personaSymbol.value = newFirstChar;
+                    personaName.dataset.lastFirstChar = newFirstChar;
+                } else {
+                    personaSymbol.value = "";
+                    delete personaName.dataset.lastFirstChar;
+                }
+            }
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                const openModal = document.querySelector('.modal[style*="flex"]')
+                    || [...document.querySelectorAll('.modal')].find(m => m.style.display === "flex");
+                if (openModal) {
+                    e.preventDefault();
+                    openModal.style.display = "none";
+                    return;
+                }
+                // No modal open: close the sidebar if it's showing
+                if (sidebar && sidebar.classList.contains("open")) {
+                    e.preventDefault();
+                    closeSidebar();
+                    return;
+                }
+            }
+
+            if (e.key === "Enter") {
+                // Only act if a modal is open and focus is NOT inside a textarea
+                // (Enter in a textarea should insert a newline).
+                const openModal = [...document.querySelectorAll('.modal')]
+                    .find(m => m.style.display === "flex");
+                if (!openModal) return;
+                const tag = (e.target && e.target.tagName) || "";
+                if (tag === "TEXTAREA") return;
+
+                e.preventDefault();
+                if (openModal.id === "personaModal") {
+                    const btn = document.getElementById("savePersona");
+                    if (btn) btn.click();
+                } else if (openModal.id === "chatNameModal") {
+                    const btn = document.getElementById("saveChatName");
+                    if (btn) btn.click();
+                } else if (openModal.id === "infoModal") {
+                    const btn = document.getElementById("closeInfoModal");
+                    if (btn) btn.click();
+                } else {
+                    openModal.style.display = "none";
+                }
+                return;
+            }
+
+            if (e.ctrlKey && e.key === "n") {
+                e.preventDefault();
+                createNewChannel();
+            }
+        });
+        
+
+        // ----- Start App -----
+        document.addEventListener("DOMContentLoaded", () => {
+            
+        // --- persona type wiring ---
+        const personaTypeEl = document.getElementById("personaType");
+        if (personaTypeEl) {
+            personaTypeEl.addEventListener("change", updatePersonaTypeVisibility);
+        }
+        const spkTextEl = document.getElementById("speakerScriptText");
+        if (spkTextEl) {
+            spkTextEl.addEventListener("input", updateSpeakerBlockCount);
+        }
+        const spkLow = document.getElementById("spkLow");
+        if (spkLow) spkLow.addEventListener("click", () => applySpeakerPrep("low"));
+        const spkPunct = document.getElementById("spkPunct");
+        if (spkPunct) spkPunct.addEventListener("click", () => applySpeakerPrep("punct"));
+        const spkSent = document.getElementById("spkSent");
+        if (spkSent) spkSent.addEventListener("click", () => applySpeakerPrep("sent"));
+        const spkPdf = document.getElementById("spkPdf");
+        if (spkPdf) spkPdf.addEventListener("click", () => applySpeakerPrep("pdf"));
+        const spkChunk = document.getElementById("spkChunk");
+        if (spkChunk) spkChunk.addEventListener("click", () => applySpeakerPrep("chunk"));
+        const spkPlay = document.getElementById("spkPlay");
+        if (spkPlay) spkPlay.addEventListener("click", () => {
+            if (editingPersonaId) speakerPlayToggle(editingPersonaId);
+        });
+        const spkSpeedEl = document.getElementById("spkSpeed");
+        if (spkSpeedEl) {
+            window.__spkSpeedWidget = makeSpeedInput({
+                input: spkSpeedEl,
+                min: 50, max: 700, step: 25,
+                get: function () {
+                    var p = personas.find(x => x.id === editingPersonaId);
+                    return (p && typeof p.speed === 'number') ? p.speed : 250;
+                },
+                set: function (n) {
+                    var p = personas.find(x => x.id === editingPersonaId);
+                    if (p && p.type === "speaker") p.speed = n;
+                }
+            });
+        }
+        const botRespEl = document.getElementById("botResponsesText");
+        if (botRespEl) botRespEl.addEventListener("input", () => {
+            const n = botRespEl.value.split("\n").map(s => s.trim()).filter(s => s !== "").length;
+            const __brcIn = document.getElementById("botResponseCount");
+            if (__brcIn) __brcIn.textContent = n;
+        });
+
+        // migrate on load
+        // (migratePersonas is called inside loadCurrentChat)
+
+            initializeChats();
+            initializeColorPalette();
+            updateColorPreview();
+        });
+    
+
+
+function updateSpeakerBlockCount() {
+    const txt = document.getElementById("speakerScriptText").value;
+    const n = splitByBlankLines(txt).length;
+    const bc = document.getElementById("speakerBlockCount");
+    if (bc) bc.textContent = n;
+    const tot = document.getElementById("spkTotal");
+    if (tot) tot.textContent = n;
+}
+
+function applySpeakerPrep(mode) {
+    var el = document.getElementById("speakerScriptText");
+    var ops;
+    if (mode === "chunk") {
+        var n = parseInt(document.getElementById("spkChunkN").value) || 3;
+        ops = ["chunk", String(n)];
+    } else {
+        ops = [mode];
+    }
+    applyOpsRemote(el.value, ops, "\n\n").then(function (txt) {
+        el.value = txt;
+        updateSpeakerBlockCount();
+    }).catch(function (e) {
+        console.error(e);
+    });
+}
+
+let speakerTimers = {};
+
+function speakerNextBlock(personaId) {
+    const p = personas.find(x => x.id === personaId);
+    if (!p || p.type !== "speaker") return;
+    const blocks = splitByBlankLines(p.script || "");
+    if (!blocks.length) return;
+    const pos = p.scriptPos || 0;
+    if (pos >= blocks.length) {
+        // loop back
+        p.scriptPos = 0;
+        return speakerNextBlock(personaId);
+    }
+    const text = blocks[pos];
+    p.scriptPos = pos + 1;
+
+    const messageData = {
+        id: "msg_" + (messageIdCounter++),
+        personaId: personaId,
+        text: text,
+        timestamp: Date.now(),
+    };
+    const saved = localStorage.getItem("mirrorChat");
+    const messages = saved ? JSON.parse(saved) : [];
+    messages.push(messageData);
+    localStorage.setItem("mirrorChat", JSON.stringify(messages));
+    if (currentChatId) {
+        localStorage.setItem(`mirrorChat_${currentChatId}`, JSON.stringify(messages));
+    }
+    savePersonas();
+    if (currentChatId) pSaveChannel(currentChatId);
+    renderChat();
+
+    const posEl = document.getElementById("spkPos");
+    if (posEl && editingPersonaId === personaId) posEl.textContent = p.scriptPos;
+    // (no counter — element removed)
+}
+
+function sendSpeakerMessage(personaId) {
+    speakerNextBlock(personaId);
+}
+
+function getSpeakerDelay(item, cpm) {
+    const chars = item ? item.length : 0;
+    let delay = 600 + Math.random() * 300;
+    let typingTime = (chars / cpm) * 60000;
+    if (chars > 30) typingTime *= 0.85;
+    if (chars > 80) typingTime *= 0.70;
+    if (chars > 150) typingTime *= 0.60;
+    delay += typingTime;
+    if (/[.!?]$/.test(item)) delay += 250 + Math.random() * 150;
+    if (/[,;:]$/.test(item)) delay += 100 + Math.random() * 100;
+    delay *= 0.85 + Math.random() * 0.3;
+    return Math.max(400, Math.min(10000, delay));
+}
+
+function speakerPlayToggle(personaId) {
+    const p = personas.find(x => x.id === personaId);
+    if (!p || p.type !== "speaker") return;
+    const btn = document.getElementById("spkPlay");
+
+    if (speakerTimers[personaId]) {
+        clearTimeout(speakerTimers[personaId]);
+        delete speakerTimers[personaId];
+        if (btn) btn.textContent = "\u25b6 Play";
+        return;
+    }
+
+    // Commit textarea + speed into the persona, reset pos, save.
+    const ta = document.getElementById("speakerScriptText");
+    if (ta) p.script = ta.value;
+    const sp = document.getElementById("spkSpeed");
+    if (sp) p.speed = parseInt(sp.value, 10) || 250;
+    p.scriptPos = 0;
+    savePersonas();
+
+    const blocks = splitByBlankLines(p.script || "");
+    if (!blocks.length) return;
+    if ((p.scriptPos || 0) >= blocks.length) p.scriptPos = 0;
+    if (btn) btn.textContent = "\u23f9 Stop";
+
+    // Close the persona modal so the user can watch playback in the chat.
+    const pm = document.getElementById("personaModal");
+    if (pm) pm.style.display = "none";
+
+    const cpm = p.speed || 3;   // slider value (kept in state.speed on persona)
+
+    const step = () => {
+        if (!speakerTimers[personaId]) return;
+        const still = personas.find(x => x.id === personaId);
+        if (!still) {
+            delete speakerTimers[personaId];
+            if (btn) btn.textContent = "\u25b6 Play";
+            return;
+        }
+        const list = splitByBlankLines(still.script || "");
+        const pos = still.scriptPos || 0;
+        if (pos >= list.length) {
+            delete speakerTimers[personaId];
+            if (btn) btn.textContent = "\u25b6 Play";
+            return;
+        }
+        const text = list[pos];
+        speakerNextBlock(personaId);
+        const delay = getSpeakerDelay(text, still.speed || 3);
+        speakerTimers[personaId] = setTimeout(step, delay);
+    };
+
+    // bake the first block's delay before sending it
+    const firstText = blocks[0];
+    speakerTimers[personaId] = setTimeout(step, getSpeakerDelay(firstText, cpm));
+}
+
+function migratePersonas(list) {
+    const legacy = localStorage.getItem("botResponses");
+    let legacyList = null;
+    if (legacy) {
+        try {
+            const parsed = JSON.parse(legacy);
+            if (Array.isArray(parsed) && parsed.length) legacyList = parsed;
+        } catch (e) {}
+    }
+    list.forEach(p => {
+        if (!p.type) {
+            p.type = (p.id === "bot") ? "bot" : "ordinary";
+        }
+        if (p.type === "bot" && (!p.responses || !p.responses.length)) {
+            p.responses = legacyList ? legacyList.slice() : botResponses.slice();
+        }
+        if (p.type === "speaker") {
+            if (!p.script) p.script = "";
+            if (typeof p.scriptPos !== "number") p.scriptPos = 0;
+            if (typeof p.speed !== "number") p.speed = 250;
+        }
+    });
+}
+
+
+function updatePersonaTypeVisibility() {
+    const bf = document.getElementById("botFields");
+    const sf = document.getElementById("speakerFields");
+    const band = document.getElementById("bandSpecific");
+    if (!bf || !sf) return;
+    if (!editingPersonaId) {
+        bf.style.display = "none";
+        sf.style.display = "none";
+        if (band) band.style.display = "none";
+        return;
+    }
+    const typeEl = document.getElementById("personaType");
+    const type = typeEl ? typeEl.value : "ordinary";
+    const showBot = (type === "bot");
+    const showSpk = (type === "speaker");
+    bf.style.display = showBot ? "block" : "none";
+    sf.style.display = showSpk ? "block" : "none";
+    if (band) band.style.display = (showBot || showSpk) ? "block" : "none";
+    if (showSpk && typeof updateSpeakerBlockCount === "function") {
+        updateSpeakerBlockCount();
+    }
+}
+</script>
+
+
+</body>
+</html>
