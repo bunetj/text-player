@@ -97,6 +97,34 @@
         .msg .message ol { padding-left: 1.4em; margin: 0.2em 0; }
         .msg .message li { margin: 0; }
 
+        /* per-bubble quote color: own bubble -> --bq-own, recv -> --bq-other */
+        .msg.is-out blockquote { --bq-color: var(--bq-own, var(--bq-color, #4a5a6a)); }
+        .msg.is-in  blockquote { --bq-color: var(--bq-other, var(--bq-color, #4a5a6a)); }
+        /* channel posts: same idea, using the channel's avatarColor */
+        .post blockquote {
+            border-left: 3px solid var(--bq-own, var(--bq-color, #4a5a6a)) !important;
+            background: color-mix(in srgb, var(--bq-own, var(--bq-color, #4a5a6a)) 25%, transparent) !important;
+            margin: 4px 0;
+            padding: 2px 10px;
+            opacity: 1;
+        }
+
+        /* channel posts: list items take the same vertical space as
+           paragraph lines — no bullet row-box, no extra margins */
+        /* channel posts: markdown wraps lists in <p>; kill default ul/ol margin */
+        .post .post-body ul,
+        .post .post-body ol,
+        .post .post-body p ul,
+        .post .post-body p ol {
+            margin: 0 !important;
+            padding-left: 1.2em !important;
+        }
+        .post .post-body li { margin: 0 !important; padding: 0 !important; }
+        .post .post-body p { margin: 0 !important; }
+        .post .post-body p + p { margin-top: 0.6em !important; }
+        .post .post-body li > p { margin: 0 !important; }
+
+
         /* SELF-PLAY overrides: */
         .avatar { border: none; padding: 0; color: #e8edf2; }
         .chat-info { user-select: none; }

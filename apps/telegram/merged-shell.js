@@ -70,6 +70,21 @@ window.MergedShell = (function () {
   }
 
   // ---- tiny helpers ----
+  function brightenColor(hex) {
+      if (!hex) return hex;
+      var c = String(hex).replace('#', '');
+      if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+      if (c.length !== 6) return hex;
+      var r = parseInt(c.slice(0,2),16),
+    g = parseInt(c.slice(2,4),16),
+    b = parseInt(c.slice(4,6),16);
+      // mix 45% toward white
+      function up(v){ return Math.min(255, Math.round(v + (255 - v) * 0.45)); }
+      r = up(r); g = up(g); b = up(b);
+      function h2(v){ var s = v.toString(16); return s.length === 1 ? '0'+s : s; }
+      return '#' + h2(r) + h2(g) + h2(b);
+  }
+
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
       return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m];
@@ -1020,9 +1035,17 @@ window.MergedShell = (function () {
     } else {
       emojiHtml = escapeHtml(ch.emoji || '📢');
     }
+    var bioBg = (!ch.avatarPath && ch.avatarColor) ? ch.avatarColor : '';
+    var bioFg = '';
+    if (bioBg && typeof textColorForBg === 'function') {
+      bioFg = textColorForBg(bioBg);
+    }
+    var bioEmojiStyle = '';
+    if (bioBg) bioEmojiStyle += 'background:' + escapeAttr(bioBg) + ';';
+    if (bioFg) bioEmojiStyle += 'color:' + escapeAttr(bioFg) + ';';
     var descHtml = ch.desc ? __md(ch.desc) : '';
     channelBioBox.innerHTML =
-      '<div class="bio-emoji">' + emojiHtml + '</div>' +
+      '<div class="bio-emoji" style="' + bioEmojiStyle + '">' + emojiHtml + '</div>' +
       '<div class="bio-title">' + escapeHtml(ch.title || ch.slug) + '</div>' +
       (descHtml ? '<div class="bio-desc">' + descHtml + '</div>' : '') +
       '<div class="row-btns">' +
@@ -1058,6 +1081,8 @@ window.MergedShell = (function () {
         '</div>' +
         '<div style="display:flex; flex-direction:column; gap:6px;">' +
           '<input type="text" id="cm-emoji" maxlength="4" value="' + escapeAttr(ch.emoji || '') + '" placeholder="emoji" style="width:80px;text-align:center;font-size:20px;">' +
+          '<label style="font-size:11px;color:#708499;margin:0;">Background</label>' +
+          '<input type="color" id="cm-avcolor" value="' + escapeAttr(ch.avatarColor || '#2b3a4a') + '" style="width:80px;height:32px;padding:0;border:1px solid #22303d;background:#0e1621;">' +
         '</div>' +
         '<input type="file" id="cm-av-file" accept="image/*" style="display:none;">' +
       '</div>' +
@@ -1077,8 +1102,11 @@ window.MergedShell = (function () {
       '</div>';
 
     var chosenAvatarPath = ch.avatarPath || null;
+    var chosenAvatarColor = ch.avatarColor || '#2b3a4a';
     var avImgEl = channelModalEl.querySelector('#cm-av-img');
     var avEmojiEl = channelModalEl.querySelector('#cm-av-emoji');
+    var avBoxEl = channelModalEl.querySelector('#cm-av');
+    var avColorEl = channelModalEl.querySelector('#cm-avcolor');
     function refreshAv() {
       if (chosenAvatarPath) {
         avImgEl.src = chosenAvatarPath + '?t=' + Date.now();
@@ -1088,6 +1116,13 @@ window.MergedShell = (function () {
         avImgEl.style.display = 'none';
         avEmojiEl.style.display = '';
       }
+      if (avBoxEl) avBoxEl.style.background = chosenAvatarColor;
+    }
+    if (avColorEl) {
+      avColorEl.oninput = function () {
+        chosenAvatarColor = avColorEl.value || chosenAvatarColor;
+        refreshAv();
+      };
     }
     refreshAv();
 
@@ -1164,6 +1199,7 @@ window.MergedShell = (function () {
       ch.desc = desc;
       ch.emoji = emoji;
       ch.avatarPath = chosenAvatarPath;
+      ch.avatarColor = chosenAvatarColor;
       ch.folderIds = folderIds;
 
       if (isNew) TGC.channels.push(ch);
@@ -1280,6 +1316,11 @@ window.MergedShell = (function () {
       channelHeaderEmojiEl.style.background = ch.avatarColor || '';
     }
     channelHeaderTitleEl.textContent = ch.title || 'Channel';
+    // brighten quote color from the channel avatar, for .post blockquote
+    var _cp = document.getElementById('channelPosts');
+    if (_cp && ch.avatarColor && typeof brightenColor === 'function') {
+      _cp.style.setProperty('--bq-own', brightenColor(ch.avatarColor));
+    }
 
     renderPinned(ch);
 
@@ -1296,11 +1337,13 @@ window.MergedShell = (function () {
         el.dataset.postId = p.id;
         el.dataset.postNumber = p.number || '';
 
-        var nameEl = document.createElement('span');
+        var nameEl = document.createElement('div');
         nameEl.className = 'post-author';
         nameEl.textContent = ch.title || ch.slug || '';
+        if (ch.avatarColor) nameEl.style.color = brightenColor(ch.avatarColor);
+        else if (!ch.avatarPath) nameEl.style.color = '#5288c1';
 
-        var bodyEl = document.createElement('span');
+        var bodyEl = document.createElement('div');
         bodyEl.className = 'post-body';
         // Posts are always authored by the channel, and they support the
         // same markdown as chat messages. Links autolink via __md.

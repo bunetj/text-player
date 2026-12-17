@@ -44,6 +44,7 @@ function __md(md) {
     md = md.replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, '<ul>$1</ul>');
     md = md.replace(/<\/ul>\s*<ul>/g, '');
     md = md.replace(/\n{2,}/g, '</p><p>');
+        md = md.replace(/<\/li>\s*\n\s*<li>/g, '</li><li>');
     md = md.replace(/\n/g, '<br>');
     md = '<p>' + md + '</p>';
     md = md.replace(/\u0000(\d+)\u0000/g, function (_, i) { return ph[+i]; });

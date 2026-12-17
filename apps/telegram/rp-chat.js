@@ -225,6 +225,10 @@ function __loadUserName() {
             msgs.style.setProperty('--own-color',   me.myMsgColor);
             msgs.style.setProperty('--other-color', me.theirMsgColor); // how *I* see *them*
             msgs.style.setProperty('--react-color', me.myMsgColor);
+            // quote color = bubble bg, lightened (own vs received)
+            msgs.style.setProperty('--bq-own',   brightenColor(me.myMsgColor));
+            msgs.style.setProperty('--bq-other', brightenColor(me.theirMsgColor));
+            document.documentElement.style.setProperty('--bq-color', brightenColor(me.myMsgColor));
 
             // walk messages, re-assign own/recv based on author vs perspective
             var nodes = msgs.querySelectorAll('.msg');
@@ -238,6 +242,21 @@ function __loadUserName() {
             refreshBubbles();
         }
 
+        function brightenColor(hex) {
+            if (!hex) return hex;
+            var c = String(hex).replace('#', '');
+            if (c.length === 3) c = c[0]+c[0]+c[1]+c[1]+c[2]+c[2];
+            if (c.length !== 6) return hex;
+            var r = parseInt(c.slice(0,2),16),
+                g = parseInt(c.slice(2,4),16),
+                b = parseInt(c.slice(4,6),16);
+            // mix 45% toward white
+            function up(v){ return Math.min(255, Math.round(v + (255 - v) * 0.45)); }
+            r = up(r); g = up(g); b = up(b);
+            function h2(v){ var s = v.toString(16); return s.length === 1 ? '0'+s : s; }
+            return '#' + h2(r) + h2(g) + h2(b);
+        }
+
         // Set only the CSS vars that drive bubble colors. Does not touch
         // the header. Safe to call before the message nodes are appended,
         // so the first frame with nodes already has the right palette.
@@ -247,6 +266,9 @@ function __loadUserName() {
             msgs.style.setProperty('--own-color',   me.myMsgColor);
             msgs.style.setProperty('--other-color', me.theirMsgColor);
             msgs.style.setProperty('--react-color', me.myMsgColor);
+            msgs.style.setProperty('--bq-own',   brightenColor(me.myMsgColor));
+            msgs.style.setProperty('--bq-other', brightenColor(me.theirMsgColor));
+            document.documentElement.style.setProperty('--bq-color', brightenColor(me.myMsgColor));
         }
 
         // Set the header (name, avatar, input placeholder). Kept separate
@@ -1882,10 +1904,12 @@ if (d.currentPerspective === 'own' || d.currentPerspective === 'other') {
             if (!window.__altMWired) {
                 window.__altMWired = true;
                 document.addEventListener('keydown', function (e) {
-                    if (e.altKey && e.code === 'KeyM') {
-                        e.preventDefault();
-                        togglePerspective();
-                    }
+                    if (e.key !== 'm' && e.key !== 'M' && e.key !== '\u00b5' && e.key !== '\u03bc') return;
+                    if (e.ctrlKey || e.metaKey) return;
+                    if (document.querySelector('.modal.active, .modal.open')) return;
+                    if (document.body.classList.contains('channel-open')) return;
+                    e.preventDefault();
+                    togglePerspective();
                 });
             }
           } finally {
