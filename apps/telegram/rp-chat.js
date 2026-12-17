@@ -469,6 +469,10 @@ function sendBotMessage() {
                     '',
                     'meta',
                     '  /help       show this',
+                    '',
+                    'perspective',
+                    '  Alt+M       switch who you\'re writing as',
+                    '  (or click the avatar)',
                 ];
                 var hb = document.getElementById('helpBody');
                 if (hb) hb.textContent = lines.join('\n');
@@ -1960,9 +1964,7 @@ if (d.currentPerspective === 'own' || d.currentPerspective === 'other') {
             });
 
             try {
-                if (!ownInput.placeholder || ownInput.placeholder === 'Message as Alex…') {
-                    ownInput.placeholder = '/help';
-                }
+                ownInput.placeholder = '/help';
                 ownInput.focus();
             } catch (e) {}
             var __cv2 = document.getElementById('chatView');
