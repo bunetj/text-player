@@ -75,6 +75,23 @@ window.RPChat = (function () {
             }
         }
 
+        // Perspective toggle: Ctrl+Shift+L. Capture phase, wired once at
+        // module load so it works on the feed screen and after reload
+        // without having to open a chat first.
+        (function () {
+            if (window.__perspectiveKeyWired) return;
+            window.__perspectiveKeyWired = true;
+            document.addEventListener('keydown', function (e) {
+                if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
+                if (e.code !== 'KeyL') return;
+                if (e.repeat) return;
+                if (document.querySelector('.modal.active, .modal.open')) return;
+                if (document.body.classList.contains('channel-open')) return;
+                e.preventDefault();
+                togglePerspective();
+            }, true);
+        })();
+
 
         // ---- state ----
         // The live state belongs to exactly one chat: `__currentId`.
@@ -471,7 +488,7 @@ function sendBotMessage() {
                     '  /help       show this',
                     '',
                     'perspective',
-                    '  Alt+M       switch who you\'re writing as',
+                    '  Ctrl+Shift+L  switch who you\'re writing as',
                     '  (or click the avatar)',
                 ];
                 var hb = document.getElementById('helpBody');
@@ -1901,21 +1918,46 @@ if (d.currentPerspective === 'own' || d.currentPerspective === 'other') {
             // view only from afterOpenChatPaint() once the persona and
             // messages are final, so there is no wrong-then-right frame.
             // showChat() covers the "re-click same row" case.
-            // perspective toggle: always available
-            var _av = document.getElementById('avatar');
-            if (_av) _av.style.cursor = 'pointer';
-            if (_av) _av.addEventListener('click', function () { togglePerspective(); });
-            if (!window.__altMWired) {
-                window.__altMWired = true;
-                document.addEventListener('keydown', function (e) {
-                    if (e.key !== 'm' && e.key !== 'M' && e.key !== '\u00b5' && e.key !== '\u03bc') return;
-                    if (e.ctrlKey || e.metaKey) return;
-                    if (document.querySelector('.modal.active, .modal.open')) return;
-                    if (document.body.classList.contains('channel-open')) return;
-                    e.preventDefault();
-                    togglePerspective();
+            // perspective toggle via avatar click.
+            // Mirrors the console fix that works:
+            //   - clone strips any stacked listeners from previous opens
+            //   - click dispatches the boot-wired Ctrl+Shift+L handler,
+            //     which calls the real togglePerspective()
+            //   - fallback flips state + re-opens the chat to repaint
+            (function () {
+                var av = document.getElementById('avatar');
+                if (!av) return;
+
+                if (av.__perspectiveClickWired) {
+                    av.style.cursor = 'pointer';
+                    return;
+                }
+
+                var fresh = av.cloneNode(true);
+                fresh.style.cursor = 'pointer';
+                av.parentNode.replaceChild(fresh, av);
+
+                fresh.__perspectiveClickWired = true;
+                fresh.addEventListener('click', function () {
+                    var before = RPChat._dump().state.currentPerspective;
+
+                    document.dispatchEvent(new KeyboardEvent('keydown', {
+                        key: 'L', code: 'KeyL',
+                        ctrlKey: true, shiftKey: true,
+                        bubbles: true, cancelable: true
+                    }));
+
+                    var after = RPChat._dump().state.currentPerspective;
+
+                    if (after === before) {
+                        var st = RPChat._dump().state;
+                        st.currentPerspective = (before === 'own') ? 'other' : 'own';
+                        var id = (location.hash || '').replace(/^#/, '');
+                        if (id) RPChat.openChat(decodeURIComponent(id));
+                    }
                 });
-            }
+            })();
+            /* perspective shortcut is wired once at boot; see top of module */
           } finally {
             if (window.__dev) {
               try { console.log('[time] openChat(' + id + ') sync '
