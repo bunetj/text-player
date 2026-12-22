@@ -1,48 +1,50 @@
-
 # text player
 
-text player plays texts.
-
-simulators are: telegram, discord; video player for subtitles; led scroller.
-
-you can read texts like it's messanger or subtitles; keep notes by writing into chat; roleplay with prepared scripts and chat to yourself.
-
-## outline
-
-1) usage
-2) inside
-3) about
+text player is a player for texts.
 
 ## features
 
-usages:
+text player consists of functional fake interfaces or simulators of common communication platforms that work offline.
 
-1) reader. control the speed or trigger manually, enjoy the simulator
+### reader
 
-2) roleplay. names, colors, smooth experience
+you can load any text to play it like it's someone's messages in telegram and discord or as video subtitles (without the image).
 
-3) notes. chat - export to clipboard; telegram channel, discord channel - storage in local files
+texts can be converted to chat style and fragmented by various options, including even typos for chat style. you can click through pieces or set up the speed for autoplay mode.
 
-it works locally, offline. a demo is rather for how it looks: https://bunetj.github.io/text-player/
+### roleplay
 
-you download the files and run the server.
+you can send messages in the chat interface and export them. in telegram, you can highlight received messages by putting likes on them to export later.
 
-## components
+in tg and dc, you can customize personas and change who you write as. in telegram there are two personas and in discord many.
 
-▶ interface simulators
+### notebook
 
-💬 chatify converter
+in telegram, you can create channels, not only chats. people widely use private messages on real platforms as personal notes.
 
-📁 texts library
+TP works offline with a local server; tg channels and dc channels are stored as human-readable text files.
 
-## importing texts
+## install
 
-- ui
-- readings.py (convert to .txt), import.py (add to the app) - for multiple local files
+to run TP, download all files and run server/server.py.
 
-## chatify
+## status
 
-chatify is an independent cli tool that converts plain text to chat style as shown in the help message below.
+TP is made as a home project with zero coding. the online demo is not fully functional. i can fix bugs sometimes, but if it basically works for my needs, i don't have reasons to test, update and develop the app now. i mainly use tg and subs for reading, storing not more than one or two texts at a time, also notes in tg.
+
+alternatives are various ADHD and speedreading readers and addons. i think this app helps with cultural anxiety and communicational detachment, but it's important to see it as a scaffolding and avoid using it from the point of achievement and bruteforce, which it tries to resist in its concept. people can play with texts, such as texts' form and appearance or interaction options, in various ways, using basic apps and not excessively technological methods, to feel more familiar, comfortable and in control with them. there are still more layers and contexts than just "reading a text".
+
+## code
+
+TP can be divided in several parts. 1) interface simulators 2) chatify converter 3) batch importer
+
+### import
+
+you can batch import texts with readings.py (convert to .txt) and import.py (add to the app). dc, tg, and subs all have folders for organizing.
+
+### chat style converter
+
+chatify is an independent cli tool that converts plain text to chat style by various operators shown in the help message below.
 
 ```
 usage: py chatify/cli.py <path> --chat "pdf low punct sep blank"
@@ -61,9 +63,9 @@ ops
   sep X       blank | newline | none (default none)
 ```
 
-eg "pdf low rem": change a torn pdf copypaste to a whole one in lowercase with no punct.
+example: "pdf low rem": turn the torn pdf copypaste to a whole text in lowercase and with no punctuation.
 
-shorthand converters are bref for EN (https://github.com/i0Z3R0/Bref-Shorthand-Converter) and skrpcht for RU (bunetj). bref is a large dictionary with plain text and skrpcht a little dic with plain text and regex plus some automatic rules.
+shorthand converters are bref for EN (https://github.com/i0Z3R0/Bref-Shorthand-Converter) and scrpcht for RU (bunetj). bref is a large dictionary with plain text and skrpcht a little dic with plain text and regex plus some automatic rules.
 
 optional installation to use from anywhere:
 
@@ -71,10 +73,3 @@ optional installation to use from anywhere:
 cd chatify
 pip install -e .
 ```
-
-## development, context
-
-status: frozen
-
-TP is an isolated home project made with zero coding.
-
